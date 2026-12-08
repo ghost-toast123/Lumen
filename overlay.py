@@ -43,8 +43,9 @@ void main() {
     vec3 litCol = mix(vec3(1.0), grad, 0.30);
     vec3 col = mix(vec3(0.82), litCol, lit);
     float a = m * mix(0.55, 1.0, lit);
-    vec3 glow = grad * g * uGlow * (0.25 + 0.75 * lit);
-    fragColor = vec4((col * a + glow * 0.9) * uAlpha, clamp(a + g * 0.45, 0.0, 1.0) * uAlpha);
+    float lum = dot(grad, vec3(0.299, 0.587, 0.114));
+    vec3 glow = grad * g * uGlow * (0.25 + 0.75 * lit) * mix(0.8, 0.35, lum);
+    fragColor = vec4((col * a + glow) * uAlpha, clamp(a + g * 0.7, 0.0, 1.0) * uAlpha);
 }
 """
 

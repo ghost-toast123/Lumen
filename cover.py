@@ -36,7 +36,7 @@ def extract_palette(img):
     cands.sort(reverse=True)
     if max(c[2] for c in cands) < 0.12:
         # schwarz-weisses Cover -> kühle, helle Töne
-        return ((0.85, 0.90, 1.0), (0.45, 0.60, 1.0), (1.0, 1.0, 1.0))
+        return ((0.80, 0.84, 0.95), (0.50, 0.62, 0.95), (0.92, 0.92, 0.96))
     picked = []
     for _, h, s, v in cands:
         if s < 0.12:

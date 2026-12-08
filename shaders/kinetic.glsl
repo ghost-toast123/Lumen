@@ -71,7 +71,7 @@ vec3 bgConcert(vec2 p, vec2 uv) {
         vec2 f = fract(vec2(wl.x, 1.0 - wl.y) * grid) - 0.5;
         vec3 led = coverSharp((cell + 0.5) / grid);
         float dotm = smoothstep(0.5, 0.3, length(f));
-        col = led * dotm * (0.45 + 0.35 * uBass + 0.4 * uBeat);
+        col = led * dotm * (0.32 + 0.2 * uBass + 0.25 * uBeat);
     } else {
         float side = abs(q.x) - wh * 0.5;
         if (side > 0.03 && side < aspect * 0.5 && abs(q.y - wc.y) < wh * 0.5) {
@@ -79,7 +79,7 @@ vec3 bgConcert(vec2 p, vec2 uv) {
             vec2 f = vec2(fract((side - 0.03) / 0.035), fract((q.y - wc.y + wh * 0.5) / 0.02));
             float e = spec(clamp(col_i / 22.0, 0.0, 1.0));
             float lit = step((q.y - wc.y + wh * 0.5) / wh, e) * step(0.2, f.x) * step(0.25, f.y);
-            col += pal(col_i * 0.04) * lit * 0.5;
+            col += pal(col_i * 0.04) * lit * 0.32;
         }
     }
 
@@ -94,7 +94,7 @@ vec3 bgConcert(vec2 p, vec2 uv) {
         float da = abs(mod(a - ang + 3.14159, 6.28318) - 3.14159);
         float width = 0.11 + 0.04 * uBass;
         float beam = smoothstep(width, 0.0, da) * (0.35 + 0.65 * smoothstep(width, 0.0, da * 2.5)) * exp(-length(d) * 0.35);
-        col += pal(fi / 6.0) * beam * fog * (0.35 + 0.8 * uLevel + 0.8 * uBeat);
+        col += pal(fi / 6.0) * beam * fog * (0.25 + 0.5 * uLevel + 0.5 * uBeat);
         col += pal(fi / 6.0) * smoothstep(0.03, 0.0, length(d)) * 1.5;     // Lampe
     }
 
@@ -266,8 +266,11 @@ void main() {
     else if (mode == 4) col = bgKaleido(pg, uv);
     else col = bgFlow(pg, uv);
 
-    // Schrift lesbar halten: Mitte etwas abdunkeln (nicht bei der Schallplatte, die hat das Etikett dort)
-    if (mode != 3) col *= 1.0 - 0.45 * exp(-dot(p * vec2(0.6, 2.2), p * vec2(0.6, 2.2)) * 3.0);
+    // Schrift lesbar halten: helle Cover dämpfen und hinter dem Text ein dunkles Band
+    col = 1.0 - exp(-col * 1.25);                                   // weiche Begrenzung statt Überstrahlen
+    float lum = dot(col, vec3(0.299, 0.587, 0.114));
+    col *= 1.0 - 0.35 * smoothstep(0.35, 0.8, lum);                  // sehr helle Stellen zusätzlich dämpfen
+    if (mode != 3) col *= 1.0 - 0.6 * exp(-pow(p.y * 2.8, 2.0)) * smoothstep(0.95, 0.2, abs(p.x) / (uRes.x / uRes.y));
     else col *= 0.85;
 
     // Spektrum-Glühen am unteren Rand (nicht bei der Bühne, die hat ihren Boden)

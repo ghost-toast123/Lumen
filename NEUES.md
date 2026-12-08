@@ -1,2 +1,3 @@
-## Neu in Lumen 2.3.0
-- Neuer Schrift-Stil „Stapel“ für die Szene „Songtext: Bühne“: Wort für Wort übereinander wie auf einem Sperrbildschirm, in der Farbe des Albumcovers, mit Uhr, Datum und Leuchtrand
+## Neu in Lumen 2.3.1
+- Songtext bleibt auch bei hellen und schwarz-weissen Albumcovern gut lesbar (weniger Überstrahlen, dunkler Schein hinter der Schrift)
+- Konzertbühne etwas weniger grell

@@ -99,8 +99,10 @@ void main() {
     vec3 col = vec3(mR, mG, mB) * tint;
     col = mix(col, vec3(mG) * 1.3, uFlash);
     float a = max(mR, max(mG, mB));
-    vec3 glow = uCol * g * uGlow;
-    fragColor = vec4((col + glow) * uAlpha, clamp(a + g * 0.5, 0.0, 1.0) * uAlpha);
+    // Glow bei hellen Farben schwächer, dafür dunkler Schein hinter der Schrift (Lesbarkeit)
+    float lum = dot(uCol, vec3(0.299, 0.587, 0.114));
+    vec3 glow = uCol * g * uGlow * mix(0.65, 0.3, lum);
+    fragColor = vec4((col + glow) * uAlpha, clamp(a + g * 0.75, 0.0, 1.0) * uAlpha);
 }
 """
 
@@ -496,7 +498,7 @@ class KineticLyrics:
             hot = i == latest
             self._quad(it["tex"], x, y, scale, rot, min(1.0, k * 2.5) * dim,
                        (0.03 * (1 - k) + 0.012 * beat) * (1.0 if hot else 0.6), (1 - k) ** 2,
-                       (1.1 if hot else 0.55) + 0.8 * beat, it["col"])
+                       (0.8 if hot else 0.4) + 0.5 * beat, it["col"])
             drawn.append((it["tex"], x, y, scale, rot, it["col"]))
         return drawn
 
@@ -758,8 +760,9 @@ void main() {
     vec3 grad = mix(uColA, uColB, clamp(inner.x + 0.25 * sin(uTime * 0.8 + inner.y * 3.0), 0.0, 1.0));
     vec3 col = mix(vec3(0.85), mix(vec3(1.0), grad, 0.3), lit);
     float a = m * mix(0.6, 1.0, lit);
-    vec3 glow = grad * g * uGlow * (0.35 + 0.65 * lit);
-    fragColor = vec4((col * a + glow) * uAlpha, clamp(a + g * 0.5, 0.0, 1.0) * uAlpha);
+    float lum = dot(grad, vec3(0.299, 0.587, 0.114));
+    vec3 glow = grad * g * uGlow * (0.35 + 0.65 * lit) * mix(0.65, 0.3, lum);
+    fragColor = vec4((col * a + glow) * uAlpha, clamp(a + g * 0.75, 0.0, 1.0) * uAlpha);
 }
 """
 
