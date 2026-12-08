@@ -1,0 +1,68 @@
+# Baut Lumen auf einem Windows-Server von GitHub und veröffentlicht den Installer als Release.
+# Starten: auf GitHub unter "Actions" > "Release" > "Run workflow"
+# (oder automatisch, wenn ein Tag wie v2.1.0 hochgeladen wird).
+# Die Versionsnummer kommt aus paths.py (VERSION), die Neuigkeiten aus NEUES.md.
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Version lesen und prüfen
+        shell: pwsh
+        run: |
+          $v = (python -c "import paths; print(paths.VERSION)").Trim()
+          if ("${{ github.ref_type }}" -eq "tag" -and "${{ github.ref_name }}" -ne "v$v") {
+            Write-Error "Tag ${{ github.ref_name }} passt nicht zu VERSION $v in paths.py"; exit 1
+          }
+          if ("${{ github.ref_type }}" -ne "tag") {
+            gh release view "v$v" 2>$null
+            if ($LASTEXITCODE -eq 0) {
+              Write-Error "Version $v gibt es schon. Bitte in paths.py die VERSION erhöhen."; exit 1
+            }
+          }
+          "VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          $global:LASTEXITCODE = 0
+
+      - name: Pakete installieren
+        run: python -m pip install -r requirements.txt pyinstaller
+
+      - name: Inno Setup installieren
+        run: choco install innosetup -y --no-progress
+
+      - name: Lumen bauen
+        shell: pwsh
+        run: ./installer/build.ps1 -Version $env:VERSION
+
+      - name: Prüfsumme berechnen
+        shell: pwsh
+        run: |
+          $name = "Lumen-Setup-$env:VERSION.exe"
+          $hash = (Get-FileHash "build/installer/$name" -Algorithm SHA256).Hash.ToLower()
+          "$hash  $name" | Out-File -FilePath build/installer/SHA256SUMS.txt -Encoding ascii
+
+      - name: Release veröffentlichen
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION }}
+          name: Lumen ${{ env.VERSION }}
+          body_path: NEUES.md
+          files: |
+            build/installer/Lumen-Setup-${{ env.VERSION }}.exe
+            build/installer/SHA256SUMS.txt

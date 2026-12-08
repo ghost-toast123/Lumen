@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Lumen</title>
+<link rel="icon" href="/icon.png?t=__TOKEN__">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #0d0b14; --panel: #15121f; --panel2: #1c1829; --line: #2a2540;
+    --text: #ece9f5; --muted: #8f88a8; --acc: #ff3cc8; --acc2: #3cdcf0; --acc3: #7b5cff;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; font-size: 14px; }
+  body { display: flex; overflow: hidden; user-select: none; }
+  button { font: inherit; color: inherit; }
+
+  /* Seitenleiste */
+  nav { width: 220px; flex: none; background: var(--panel); border-right: 1px solid var(--line);
+    display: flex; flex-direction: column; padding: 18px 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 22px; }
+  .brand img { width: 34px; height: 34px; border-radius: 9px; }
+  .brand b { font-size: 18px; letter-spacing: .3px; }
+  .brand small { display: block; color: var(--muted); font-size: 11px; margin-top: 1px; }
+  .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px;
+    color: var(--muted); cursor: pointer; border: 0; background: none; width: 100%; text-align: left;
+    transition: background .15s, color .15s; }
+  .nav-item:hover { background: var(--panel2); color: var(--text); }
+  .nav-item.active { background: linear-gradient(90deg, rgba(255,60,200,.18), rgba(123,92,255,.08));
+    color: var(--text); box-shadow: inset 3px 0 0 var(--acc); }
+  .nav-item svg { width: 18px; height: 18px; flex: none; }
+  .spacer { flex: 1; }
+  .status { display: flex; align-items: center; gap: 8px; padding: 10px 12px; color: var(--muted); font-size: 12px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #3ddc84; box-shadow: 0 0 8px #3ddc84; }
+  .dot.off { background: #f5a524; box-shadow: 0 0 8px #f5a524; }
+  .bigbtn { margin: 6px 4px 0; padding: 11px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--panel2); cursor: pointer; display: flex; justify-content: center; gap: 8px; align-items: center; }
+  .bigbtn:hover { border-color: var(--acc3); }
+
+  main { flex: 1; overflow-y: auto; padding: 22px 28px 40px; }
+  main::-webkit-scrollbar { width: 10px; }
+  main::-webkit-scrollbar-thumb { background: var(--line); border-radius: 5px; }
+
+  /* Jetzt läuft */
+  .now { display: flex; gap: 18px; align-items: center; padding: 16px; border-radius: 18px;
+    background: radial-gradient(120% 140% at 0% 0%, rgba(255,60,200,.16), transparent 55%),
+                radial-gradient(120% 140% at 100% 100%, rgba(60,220,240,.12), transparent 55%), var(--panel);
+    border: 1px solid var(--line); margin-bottom: 26px; position: relative; overflow: hidden; }
+  .cover { width: 92px; height: 92px; border-radius: 12px; flex: none; background: var(--panel2) center/cover;
+    display: grid; place-items: center; color: var(--muted); box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+  .cover svg { width: 36px; height: 36px; opacity: .6; }
+  .meta { flex: 1; min-width: 0; }
+  .eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: 1.4px; color: var(--muted); }
+  .title { font-size: 21px; font-weight: 650; margin: 3px 0 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .artist { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .line { margin-top: 8px; font-size: 13px; color: var(--acc2); min-height: 18px; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; font-style: italic; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; padding: 3px 9px;
+    border-radius: 999px; background: var(--panel2); color: var(--muted); border: 1px solid var(--line); margin-top: 8px; }
+  canvas#spec { width: 220px; height: 70px; flex: none; }
+  .now-ctrl { display: flex; flex-direction: column; gap: 8px; }
+  .iconbtn { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2);
+    cursor: pointer; display: grid; place-items: center; }
+  .iconbtn:hover { border-color: var(--acc); }
+  .iconbtn svg { width: 18px; height: 18px; }
+
+  h1 { font-size: 22px; margin: 0 0 4px; font-weight: 650; }
+  .sub { color: var(--muted); margin: 0 0 18px; }
+  h2 { font-size: 14px; margin: 28px 0 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 1.2px; }
+  .page { display: none; animation: fade .25s ease; }
+  .page.active { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* Szenen */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+  .scene { border-radius: var(--radius); overflow: hidden; background: var(--panel); border: 2px solid transparent;
+    cursor: pointer; transition: transform .15s, border-color .15s, box-shadow .15s; position: relative; }
+  .scene:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+  .scene.active { border-color: var(--acc); box-shadow: 0 0 0 4px rgba(255,60,200,.15), 0 10px 30px rgba(255,60,200,.15); }
+  .scene img { width: 100%; aspect-ratio: 16/9; display: block; object-fit: cover; background: #000; }
+  .scene .name { padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+  .badge { font-size: 10px; padding: 2px 7px; border-radius: 999px; background: rgba(60,220,240,.15); color: var(--acc2); font-weight: 600; }
+  .scene .live { position: absolute; top: 8px; left: 8px; font-size: 10px; font-weight: 700; padding: 3px 8px;
+    border-radius: 999px; background: var(--acc); color: #fff; letter-spacing: .6px; display: none; }
+  .scene.active .live { display: block; }
+
+  /* Bedienelemente */
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 4px 18px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: 0; }
+  .row .lbl b { display: block; font-weight: 600; }
+  .row .lbl span { color: var(--muted); font-size: 12.5px; }
+  .switch { width: 46px; height: 26px; border-radius: 999px; background: var(--line); position: relative; cursor: pointer;
+    flex: none; transition: background .2s; border: 0; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+    background: #fff; transition: left .2s; }
+  .switch.on { background: linear-gradient(90deg, var(--acc), var(--acc3)); }
+  .switch.on::after { left: 23px; }
+  .seg { display: inline-flex; background: var(--panel2); border-radius: 10px; padding: 3px; border: 1px solid var(--line); flex: none; }
+  .seg button { border: 0; background: none; padding: 7px 13px; border-radius: 8px; cursor: pointer; color: var(--muted); }
+  .seg button.on { background: var(--acc3); color: #fff; }
+  input[type=range] { -webkit-appearance: none; width: 240px; height: 6px; border-radius: 3px; background: var(--line); outline: none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%;
+    background: #fff; box-shadow: 0 0 0 4px rgba(255,60,200,.35); cursor: pointer; }
+  .val { min-width: 64px; text-align: right; color: var(--acc2); font-variant-numeric: tabular-nums; }
+  .slider { display: flex; align-items: center; gap: 12px; }
+  select { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font: inherit; }
+
+  .styles, .themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+  .opt { background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); padding: 14px; cursor: pointer;
+    transition: border-color .15s, transform .15s; }
+  .opt:hover { transform: translateY(-2px); }
+  .opt.active { border-color: var(--acc); }
+  .opt .demo { height: 64px; border-radius: 10px; background: #08070d; display: flex; align-items: center;
+    justify-content: center; gap: 2px; white-space: nowrap;
+    font-weight: 800; font-size: 20px; letter-spacing: 1px; margin-bottom: 10px; overflow: hidden; }
+  .opt .t { font-weight: 600; }
+  .swatches { display: flex; gap: 6px; height: 46px; margin-bottom: 10px; }
+  .swatches i { flex: 1; border-radius: 8px; }
+
+  /* Mini-Vorschauen der Schrift-Stile */
+  .d-kinetic span { display: inline-block; animation: kin 2.4s infinite; color: #fff; text-shadow: 0 0 12px var(--acc); }
+  .d-kinetic span:nth-child(2) { animation-delay: .25s; color: var(--acc2); text-shadow: 0 0 12px var(--acc2); }
+  @keyframes kin { 0% { transform: scale(2.2) rotate(-12deg); opacity: 0; } 12% { transform: scale(.9); opacity: 1; }
+    18% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
+  .d-neon { color: #ffd2f3; text-shadow: 0 0 6px var(--acc), 0 0 18px var(--acc), 0 0 32px var(--acc); animation: flick 3s infinite; font-weight: 500; }
+  @keyframes flick { 0%, 19%, 22%, 62%, 64%, 100% { opacity: 1; } 20%, 63% { opacity: .2; } }
+  .d-bigword { font-size: 32px; color: #fff; text-shadow: 0 0 14px var(--acc3); animation: punch 1s infinite; }
+  @keyframes punch { 0% { transform: scale(1.35); } 25% { transform: scale(.96); } 40%, 100% { transform: scale(1); } }
+  .d-bounce span { display: inline-block; animation: hop .9s infinite; color: var(--acc2); }
+  .d-bounce span:nth-child(odd) { color: var(--acc); }
+  @keyframes hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+  .d-decode { color: #fff; font-family: Consolas, monospace; text-shadow: 0 0 10px var(--acc2); }
+
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  tr:last-child td { border-bottom: 0; }
+  kbd { background: var(--panel2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 2px 7px; font-family: inherit; font-size: 12px; }
+  .btns { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn { padding: 9px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); cursor: pointer; }
+  .btn:hover { border-color: var(--acc3); }
+  .btn.danger:hover { border-color: #ff5470; color: #ff8aa0; }
+  .note { color: var(--muted); font-size: 12.5px; margin-top: 10px; }
+  .upd { display: none; align-items: center; gap: 14px; padding: 12px 16px; margin-bottom: 16px; border-radius: 14px;
+    background: linear-gradient(90deg, rgba(123,92,255,.28), rgba(255,60,200,.18)); border: 1px solid rgba(255,60,200,.35); }
+  .upd.show { display: flex; }
+  .upd .txt { flex: 1; min-width: 0; }
+  .upd .txt b { display: block; }
+  .upd .txt span { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .btn.primary { background: linear-gradient(90deg, var(--acc), var(--acc3)); border: 0; color: #fff; font-weight: 600; }
+  .btn.primary:disabled { opacity: .6; cursor: default; }
+  .bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; width: 160px; display: none; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--acc), var(--acc2)); width: 0; transition: width .2s; }
+  .notes { white-space: pre-wrap; color: var(--muted); font-size: 12.5px; margin-top: 6px; max-height: 120px; overflow: auto; }
+  .offline { position: fixed; inset: 0; background: rgba(13,11,20,.92); display: none; place-items: center; text-align: center; z-index: 10; }
+  .offline.show { display: grid; }
+</style>
+</head>
+<body>
+<nav>
+  <div class="brand"><img src="/icon.png?t=__TOKEN__" alt=""><div><b>Lumen</b><small id="ver"></small></div></div>
+  <button class="nav-item active" data-page="scenes">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Szenen</button>
+  <button class="nav-item" data-page="lyrics">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h13"/></svg>Songtext</button>
+  <button class="nav-item" data-page="colors">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.5" fill="currentColor"/><circle cx="12" cy="7.5" r="1.5" fill="currentColor"/><circle cx="16" cy="10" r="1.5" fill="currentColor"/></svg>Farben</button>
+  <button class="nav-item" data-page="perf">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Leistung</button>
+  <button class="nav-item" data-page="general">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Allgemein</button>
+  <div class="spacer"></div>
+  <div class="status"><span class="dot" id="dot"></span><span id="statustxt">Läuft</span></div>
+  <button class="bigbtn" id="pausebtn"></button>
+</nav>
+
+<main>
+  <section class="upd" id="updbanner">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg>
+    <div class="txt"><b id="updtitle"></b><span id="updsub"></span></div>
+    <div class="bar" id="updbar"><i></i></div>
+    <button class="btn primary" id="updbtn" onclick="act('install_update')">Jetzt aktualisieren</button>
+  </section>
+  <section class="now">
+    <div class="cover" id="cover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg></div>
+    <div class="meta">
+      <div class="eyebrow">Jetzt läuft</div>
+      <div class="title" id="title">Nichts</div>
+      <div class="artist" id="artist">Spiel Musik ab – Lumen reagiert auf alles, was dein PC abspielt.</div>
+      <div class="line" id="line"></div>
+      <span class="chip" id="lyrchip">Songtext: –</span>
+    </div>
+    <canvas id="spec" width="440" height="140"></canvas>
+    <div class="now-ctrl">
+      <button class="iconbtn" title="Vorherige Szene" onclick="act('prev_scene')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 18-6-6 6-6"/></svg></button>
+      <button class="iconbtn" title="Nächste Szene" onclick="act('next_scene')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 18 6-6-6-6"/></svg></button>
+    </div>
+  </section>
+
+  <!-- Szenen -->
+  <div class="page active" id="page-scenes">
+    <h1>Szenen</h1>
+    <p class="sub">Klick auf eine Szene, dein Desktop wechselt sofort.</p>
+    <div class="grid" id="scenegrid"></div>
+    <h2>Automatisch wechseln</h2>
+    <div class="card">
+      <div class="row"><div class="lbl"><b>Szenen automatisch wechseln</b><span>Zufällige Szene nach einer festen Zeit</span></div><button class="switch" data-key="auto_cycle"></button></div>
+      <div class="row"><div class="lbl"><b>Wechsel alle</b></div>
+        <div class="seg" data-key="cycle_minutes" data-type="num"><button data-v="2">2 Min</button><button data-v="5">5 Min</button><button data-v="15">15 Min</button><button data-v="30">30 Min</button></div></div>
+    </div>
+  </div>
+
+  <!-- Songtext -->
+  <div class="page" id="page-lyrics">
+    <h1>Songtext</h1>
+    <p class="sub">Lumen erkennt den laufenden Song und zeigt den zeitlich passenden Text an (Quelle: LRCLIB).</p>
+    <div class="card">
+      <div class="row"><div class="lbl"><b>Songtext in allen Szenen anzeigen</b><span>Die Szenen „Songtext: …“ zeigen ihn immer</span></div><button class="switch" data-key="lyrics"></button></div>
+      <div class="row"><div class="lbl"><b>Position</b><span>Bei „Automatisch“ wählt jede Szene den besten Platz</span></div>
+        <div class="seg" data-key="lyrics_position"><button data-v="auto">Automatisch</button><button data-v="center">Mitte</button><button data-v="bottom">Unten</button></div></div>
+      <div class="row"><div class="lbl"><b>Timing</b><span>Wenn der Text zu früh oder zu spät kommt (oft bei YouTube im Browser)</span></div>
+        <div class="slider"><input type="range" min="-3" max="3" step="0.1" data-key="lyrics_offset"><span class="val" id="offval"></span></div></div>
+    </div>
+    <h2>Schrift-Stil für „Songtext: Bühne“</h2>
+    <div class="styles" id="styles"></div>
+    <p class="note">Mit <kbd>Strg</kbd> + <kbd>Alt</kbd> + <kbd>↓</kbd> wechselst du den Stil direkt auf dem Desktop.</p>
+  </div>
+
+  <!-- Farben -->
+  <div class="page" id="page-colors">
+    <h1>Farben</h1>
+    <p class="sub">„Aus dem Albumcover“ passt alle Szenen automatisch an jeden Song an.</p>
+    <div class="themes" id="themes"></div>
+  </div>
+
+  <!-- Leistung -->
+  <div class="page" id="page-perf">
+    <h1>Leistung</h1>
+    <p class="sub">Falls dein PC beim Gamen oder Arbeiten zu viel zu tun hat.</p>
+    <div class="card">
+      <div class="row"><div class="lbl"><b>Qualität</b><span>Niedrigere Auflösung spart GPU-Leistung</span></div>
+        <div class="seg" data-key="quality" data-type="num"><button data-v="1">Hoch</button><button data-v="0.75">Mittel</button><button data-v="0.5">Niedrig</button></div></div>
+      <div class="row"><div class="lbl"><b>Bilder pro Sekunde</b></div>
+        <div class="seg" data-key="fps" data-type="num"><button data-v="30">30</button><button data-v="60">60</button><button data-v="144">144</button></div></div>
+      <div class="row"><div class="lbl"><b>Pausieren bei Vollbild-Fenstern</b><span>Spart Leistung, wenn ein Spiel oder ein maximiertes Fenster den Desktop verdeckt</span></div><button class="switch" data-key="pause_when_covered"></button></div>
+      <div class="row"><div class="lbl"><b>Empfindlichkeit</b><span>Wie stark die Szenen auf die Musik reagieren</span></div>
+        <div class="slider"><input type="range" min="0.3" max="3" step="0.1" data-key="sensitivity"><span class="val" id="sensval"></span></div></div>
+      <div class="row"><div class="lbl"><b>Bildschirme</b></div>
+        <div class="seg" data-key="all_monitors" data-type="bool"><button data-v="false">Nur Hauptbildschirm</button><button data-v="true">Über alle</button></div></div>
+    </div>
+    <p class="note" id="gpuinfo"></p>
+  </div>
+
+  <!-- Allgemein -->
+  <div class="page" id="page-general">
+    <h1>Allgemein</h1>
+    <p class="sub">&nbsp;</p>
+    <div class="card">
+      <div class="row"><div class="lbl"><b>Mit Windows starten</b><span>Lumen startet automatisch nach dem Anmelden</span></div><button class="switch" id="autostart"></button></div>
+    </div>
+    <h2>Updates</h2>
+    <div class="card">
+      <div class="row"><div class="lbl"><b id="vertxt">Version</b><span id="updstatus"></span><div class="notes" id="updnotes"></div></div>
+        <div class="btns"><button class="btn" id="chkbtn" onclick="act('check_update')">Nach Updates suchen</button>
+        <button class="btn primary" id="updbtn2" onclick="act('install_update')" style="display:none">Jetzt aktualisieren</button></div></div>
+      <div class="row"><div class="lbl"><b>Automatisch nach Updates suchen</b><span>Beim Start und alle 6 Stunden</span></div><button class="switch" data-key="auto_update"></button></div>
+    </div>
+    <h2>Tastenkürzel</h2>
+    <div class="card"><table id="hotkeys"></table></div>
+    <p class="note" id="hkfail"></p>
+    <h2>Sonstiges</h2>
+    <div class="btns">
+      <button class="btn" onclick="act('open_folder')">Ordner mit Einstellungen &amp; Log öffnen</button>
+      <button class="btn" onclick="act('clear_cache')">Songtext-Cache leeren</button>
+      <button class="btn danger" onclick="if(confirmQuit()) act('quit')">Lumen beenden</button>
+    </div>
+  </div>
+</main>
+
+<div class="offline" id="offline"><div><h1>Lumen läuft nicht</h1><p class="sub">Starte Lumen über das Startmenü, dann öffnet sich dieses Fenster wieder.</p></div></div>
+
+<script>
+const TOKEN = "__TOKEN__";
+let S = null, coverId = -1, dragging = false, quitArmed = 0;
+
+// Nur ein App-Fenster: ein neues schliesst ältere
+try {
+  const bc = new BroadcastChannel("lumen-ui");
+  bc.onmessage = (e) => { if (e.data === "new") window.close(); };
+  bc.postMessage("new");
+} catch (e) {}
+
+async function api(path, body) {
+  const opt = { headers: { "X-Lumen-Token": TOKEN } };
+  if (body !== undefined) { opt.method = "POST"; opt.body = JSON.stringify(body); opt.headers["Content-Type"] = "application/json"; }
+  const r = await fetch(path, opt);
+  return r.json();
+}
+function set(key, value) { if (S) S.cfg[key] = value; render(); return api("/api/set", { [key]: value }); }
+function act(name) { return api("/api/action", { name }).then(poll); }
+function confirmQuit() {
+  if (Date.now() - quitArmed < 3000) return true;
+  quitArmed = Date.now();
+  document.querySelector(".btn.danger").textContent = "Nochmals klicken zum Beenden";
+  setTimeout(() => document.querySelector(".btn.danger").textContent = "Lumen beenden", 3000);
+  return false;
+}
+
+// Navigation
+document.querySelectorAll(".nav-item").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".nav-item").forEach(x => x.classList.toggle("active", x === b));
+  document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === "page-" + b.dataset.page));
+});
+
+// Schalter, Segmente, Regler
+document.querySelectorAll(".switch[data-key]").forEach(el => el.onclick = () => set(el.dataset.key, !S.cfg[el.dataset.key]));
+document.querySelectorAll(".seg[data-key]").forEach(seg => seg.querySelectorAll("button").forEach(b => b.onclick = () => {
+  let v = b.dataset.v;
+  if (seg.dataset.type === "num") v = parseFloat(v);
+  if (seg.dataset.type === "bool") v = v === "true";
+  set(seg.dataset.key, v);
+}));
+document.querySelectorAll("input[type=range]").forEach(r => {
+  r.oninput = () => { dragging = true; showVals(r.dataset.key, parseFloat(r.value)); };
+  r.onchange = () => { dragging = false; set(r.dataset.key, parseFloat(r.value)); };
+});
+document.getElementById("autostart").onclick = () => { S.autostart = !S.autostart; render(); api("/api/set", { autostart: S.autostart }); };
+document.getElementById("pausebtn").onclick = () => api("/api/set", { paused: !S.paused }).then(poll);
+
+function showVals(key, v) {
+  if (key === "lyrics_offset") document.getElementById("offval").textContent =
+    v === 0 ? "normal" : (v > 0 ? v.toFixed(1) + " s früher" : (-v).toFixed(1) + " s später");
+  if (key === "sensitivity") document.getElementById("sensval").textContent = Math.round(v * 100) + " %";
+}
+
+const STYLE_DEMO = {
+  kinetic: '<div class="demo d-kinetic" style="gap:8px"><span>FLIEG</span><span>REIN</span></div>',
+  decode: '<div class="demo d-decode" data-decode="DECODE">DECODE</div>',
+  neon: '<div class="demo d-neon">Neon</div>',
+  bigword: '<div class="demo d-bigword">WORT</div>',
+  bounce: '<div class="demo d-bounce">' + "HÜPF!".split("").map((c, i) => `<span style="animation-delay:${i * .1}s">${c}</span>`).join("") + "</div>",
+};
+
+let built = false;
+function build() {
+  const g = document.getElementById("scenegrid");
+  g.innerHTML = S.scenes.map(s => `
+    <div class="scene" data-id="${s.id}">
+      <span class="live">AKTIV</span>
+      <img src="/thumb/${s.id}.png?t=${TOKEN}" alt="">
+      <div class="name">${s.name.replace("Songtext: ", "")}${s.lyric ? '<span class="badge">Songtext</span>' : ""}</div>
+    </div>`).join("");
+  g.querySelectorAll(".scene").forEach(el => el.onclick = () => set("scene", el.dataset.id));
+  const st = document.getElementById("styles");
+  st.innerHTML = S.styles.map(s => `<div class="opt" data-id="${s.id}">${STYLE_DEMO[s.id] || ""}<div class="t">${s.name}</div></div>`).join("");
+  st.querySelectorAll(".opt").forEach(el => el.onclick = () => set("lyric_style", el.dataset.id));
+  document.getElementById("hotkeys").innerHTML = S.hotkeys.map(h =>
+    `<tr><td>${h.action}</td><td style="text-align:right">${h.keys.split(" + ").map(k => `<kbd>${k}</kbd>`).join(" + ")}</td></tr>`).join("");
+  document.getElementById("ver").textContent = "Version " + S.version;
+  built = true;
+}
+
+function render() {
+  if (!S) return;
+  if (!built) build();
+  const c = S.cfg;
+  const active = S.pending_scene || c.scene;
+  document.querySelectorAll(".scene").forEach(el => el.classList.toggle("active", el.dataset.id === active));
+  document.querySelectorAll(".switch[data-key]").forEach(el => el.classList.toggle("on", !!c[el.dataset.key]));
+  document.querySelectorAll(".seg[data-key]").forEach(seg => seg.querySelectorAll("button").forEach(b => {
+    let v = b.dataset.v;
+    const cur = c[seg.dataset.key];
+    b.classList.toggle("on", String(cur) === v || (seg.dataset.type === "num" && parseFloat(v) === cur));
+  }));
+  if (!dragging) document.querySelectorAll("input[type=range]").forEach(r => { r.value = c[r.dataset.key]; showVals(r.dataset.key, c[r.dataset.key]); });
+  document.querySelectorAll("#styles .opt").forEach(el => el.classList.toggle("active", el.dataset.id === c.lyric_style));
+
+  // Farben
+  const th = document.getElementById("themes");
+  const sig = c.theme + JSON.stringify(S.cover_palette);
+  if (th.dataset.sig !== sig) { th.dataset.sig = sig;
+  th.innerHTML = S.themes.map(t => {
+    const cols = t.id === "Cover" && S.cover_palette ? S.cover_palette : t.colors;
+    const sub = t.id === "Cover" ? (S.cover_palette ? "Farben vom aktuellen Cover" : "Wartet auf ein Albumcover") : "";
+    return `<div class="opt ${c.theme === t.id ? "active" : ""}" data-id="${t.id}">
+      <div class="swatches">${cols.map(x => `<i style="background:${x}"></i>`).join("")}</div>
+      <div class="t">${t.name}</div><div class="note" style="margin:2px 0 0">${sub}</div></div>`;
+  }).join("");
+  th.querySelectorAll(".opt").forEach(el => el.onclick = () => set("theme", el.dataset.id)); }
+
+  document.getElementById("autostart").classList.toggle("on", S.autostart);
+  document.getElementById("pausebtn").innerHTML = S.paused
+    ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg> Fortsetzen'
+    : '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg> Pausieren';
+  document.getElementById("dot").classList.toggle("off", S.paused || S.covered);
+  document.getElementById("statustxt").textContent = S.paused ? "Pausiert" : (S.covered ? "Pausiert (Vollbild)" : "Läuft");
+  document.getElementById("gpuinfo").textContent = S.gpu ? `Grafik: ${S.gpu} · ${S.resolution[0]}×${S.resolution[1]}` : "";
+  document.getElementById("hkfail").textContent = S.hotkeys_failed.length
+    ? "Schon von einem anderen Programm belegt: " + S.hotkeys_failed.join(", ") : "";
+
+  // Updates
+  const u = S.update, banner = document.getElementById("updbanner");
+  const busy = u.status === "downloading" || u.status === "installing";
+  banner.classList.toggle("show", u.status === "available" || busy);
+  document.getElementById("updtitle").textContent = u.status === "installing" ? "Update wird installiert – Lumen startet gleich neu …"
+    : u.status === "downloading" ? `Lade Lumen ${u.latest} … ${Math.round(u.progress * 100)} %` : `Lumen ${u.latest} ist da!`;
+  const noteLines = (u.notes || "").split("\n").filter(l => !l.trim().startsWith("#")).map(l => l.replace(/^[\-*\s]+/, "")).filter(Boolean);
+  document.getElementById("updsub").textContent = noteLines.length ? "Neu: " + noteLines.join(" · ") : "";
+  document.getElementById("updbar").style.display = busy ? "block" : "none";
+  document.querySelector("#updbar i").style.width = Math.round(u.progress * 100) + "%";
+  document.getElementById("updbtn").style.display = busy ? "none" : "";
+  document.getElementById("vertxt").textContent = "Lumen " + u.current;
+  const ago = u.checked_at ? new Date(u.checked_at * 1000).toLocaleString("de-CH", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" }) : "";
+  const us = {
+    unsupported: "Updates gibt es in der installierten App (Lumen-Setup).",
+    idle: "Noch nicht geprüft", checking: "Suche nach Updates …",
+    uptodate: `Du hast die neueste Version${ago ? " (geprüft " + ago + ")" : ""}`,
+    available: `Version ${u.latest} ist verfügbar`, downloading: `Lade herunter … ${Math.round(u.progress * 100)} %`,
+    installing: "Installiere …", error: "Fehler: " + u.error,
+  };
+  document.getElementById("updstatus").textContent = us[u.status] || "";
+  document.getElementById("updnotes").textContent = u.status === "available" ? noteLines.map(l => "• " + l).join("\n") : "";
+  document.getElementById("updbtn2").style.display = u.status === "available" ? "" : "none";
+  document.getElementById("chkbtn").disabled = u.status === "unsupported" || u.status === "checking" || busy;
+
+  // Jetzt läuft
+  const n = S.now;
+  document.getElementById("title").textContent = n.title || "Nichts";
+  document.getElementById("artist").textContent = n.title ? (n.artist || "") : "Spiel Musik ab – Lumen reagiert auf alles, was dein PC abspielt.";
+  document.getElementById("line").textContent = n.line ? "♪ " + n.line : "";
+  const ls = { ok: "Songtext gefunden", none: "Kein Songtext gefunden", loading: "Songtext wird gesucht …", error: "Songtext: Fehler (Internet?)", idle: "Songtext: –" };
+  document.getElementById("lyrchip").textContent = ls[n.lyrics_status] || "Songtext: –";
+  if (n.cover_id !== coverId) {
+    coverId = n.cover_id;
+    const cv = document.getElementById("cover");
+    if (coverId) { cv.style.backgroundImage = `url(/api/cover?t=${TOKEN}&i=${coverId})`; cv.firstElementChild && (cv.firstElementChild.style.display = "none"); }
+    else { cv.style.backgroundImage = ""; cv.firstElementChild && (cv.firstElementChild.style.display = ""); }
+  }
+}
+
+// Mini-Spektrum
+const cv = document.getElementById("spec"), cx = cv.getContext("2d");
+let spec = new Array(32).fill(0);
+function draw() {
+  const target = (S && S.audio.spec) || [];
+  for (let i = 0; i < 32; i++) spec[i] += ((target[i] || 0) - spec[i]) * 0.35;
+  cx.clearRect(0, 0, cv.width, cv.height);
+  const w = cv.width / 32;
+  const grad = cx.createLinearGradient(0, cv.height, 0, 0);
+  grad.addColorStop(0, "#7b5cff"); grad.addColorStop(.6, "#ff3cc8"); grad.addColorStop(1, "#3cdcf0");
+  cx.fillStyle = grad;
+  for (let i = 0; i < 32; i++) {
+    const h = Math.max(4, spec[i] * cv.height);
+    cx.beginPath(); cx.roundRect(i * w + 2, cv.height - h, w - 4, h, 3); cx.fill();
+  }
+  requestAnimationFrame(draw);
+}
+draw();
+
+// Decode-Vorschau
+setInterval(() => {
+  document.querySelectorAll("[data-decode]").forEach(el => {
+    const word = el.dataset.decode, k = (Date.now() / 140) % 14;
+    el.textContent = word.split("").map((ch, i) => i < k - 3 ? ch : "#$%&@*+=?XZ"[Math.floor(Math.random() * 11)]).join("");
+  });
+}, 70);
+
+async function poll() {
+  try {
+    S = await api("/api/state");
+    document.getElementById("offline").classList.remove("show");
+    render();
+  } catch (e) {
+    document.getElementById("offline").classList.add("show");
+  }
+}
+poll();
+setInterval(poll, 300);
+</script>
+</body>
+</html>
