@@ -1,3 +1,3 @@
-## Neu in Lumen 2.1.0
-- Automatische Updates: Lumen meldet sich, wenn es eine neue Version gibt
-- Richtiger Installer mit Startmenü-Eintrag und Deinstallation über die Windows-Einstellungen
+## Neu in Lumen 2.2.0
+- Szene „Songtext: Bühne“ hat jetzt 5 Hintergründe: Konzertbühne, Cover-Mosaik, Schallplatte, Kaleidoskop und Fliessendes Cover
+- Auswahl mit Vorschaubildern im App-Fenster unter „Songtext“

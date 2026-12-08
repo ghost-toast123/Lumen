@@ -223,6 +223,8 @@
       <div class="row"><div class="lbl"><b>Timing</b><span>Wenn der Text zu früh oder zu spät kommt (oft bei YouTube im Browser)</span></div>
         <div class="slider"><input type="range" min="-3" max="3" step="0.1" data-key="lyrics_offset"><span class="val" id="offval"></span></div></div>
     </div>
+    <h2>Hintergrund für „Songtext: Bühne“</h2>
+    <div class="styles" id="stagebgs"></div>
     <h2>Schrift-Stil für „Songtext: Bühne“</h2>
     <div class="styles" id="styles"></div>
     <p class="note">Mit <kbd>Strg</kbd> + <kbd>Alt</kbd> + <kbd>↓</kbd> wechselst du den Stil direkt auf dem Desktop.</p>
@@ -356,6 +358,11 @@ function build() {
   const st = document.getElementById("styles");
   st.innerHTML = S.styles.map(s => `<div class="opt" data-id="${s.id}">${STYLE_DEMO[s.id] || ""}<div class="t">${s.name}</div></div>`).join("");
   st.querySelectorAll(".opt").forEach(el => el.onclick = () => set("lyric_style", el.dataset.id));
+  const sb = document.getElementById("stagebgs");
+  sb.innerHTML = (S.stage_bgs || []).map(b => `<div class="opt" data-id="${b.id}">
+    <img src="/thumb/kinetic_${b.id}.png?t=${TOKEN}" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;margin-bottom:10px;display:block;background:#000">
+    <div class="t">${b.name}</div></div>`).join("");
+  sb.querySelectorAll(".opt").forEach(el => el.onclick = () => set("stage_bg", el.dataset.id));
   document.getElementById("hotkeys").innerHTML = S.hotkeys.map(h =>
     `<tr><td>${h.action}</td><td style="text-align:right">${h.keys.split(" + ").map(k => `<kbd>${k}</kbd>`).join(" + ")}</td></tr>`).join("");
   document.getElementById("ver").textContent = "Version " + S.version;
@@ -376,6 +383,7 @@ function render() {
   }));
   if (!dragging) document.querySelectorAll("input[type=range]").forEach(r => { r.value = c[r.dataset.key]; showVals(r.dataset.key, c[r.dataset.key]); });
   document.querySelectorAll("#styles .opt").forEach(el => el.classList.toggle("active", el.dataset.id === c.lyric_style));
+  document.querySelectorAll("#stagebgs .opt").forEach(el => el.classList.toggle("active", el.dataset.id === c.stage_bg));
 
   // Farben
   const th = document.getElementById("themes");

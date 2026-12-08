@@ -56,7 +56,17 @@ DEFAULTS = {
     "lyric_style": "kinetic",
     "first_run_done": False,
     "auto_update": True,
+    "stage_bg": "concert",
 }
+
+# Hintergründe der Szene "Songtext: Bühne" (Reihenfolge = uBgMode im Shader)
+STAGE_BGS = [
+    ("flow", "Fliessendes Cover"),
+    ("concert", "Konzertbühne"),
+    ("mosaic", "Cover-Mosaik"),
+    ("vinyl", "Schallplatte"),
+    ("kaleido", "Kaleidoskop"),
+]
 
 # erlaubte Werte für Einstellungen aus dem App-Fenster
 VALID = {
@@ -74,6 +84,7 @@ VALID = {
     "lyrics_offset": lambda v: isinstance(v, (int, float)) and -5 <= v <= 5,
     "lyric_style": lambda v: v in dict(STYLES),
     "auto_update": lambda v: isinstance(v, bool),
+    "stage_bg": lambda v: v in dict(STAGE_BGS),
 }
 
 
@@ -223,6 +234,7 @@ class App:
             "pending_scene": self.pending_scene,
             "scenes": [{"id": k, "name": n, "lyric": k in LYRIC_SCENES} for k, n in SCENES],
             "styles": [{"id": k, "name": n} for k, n in STYLES],
+            "stage_bgs": [{"id": k, "name": n} for k, n in STAGE_BGS],
             "themes": [{"id": k, "name": "Aus dem Albumcover" if k == "Cover" else k,
                         "colors": [hexcol(c) for c in v]} for k, v in THEMES.items()],
             "cover_palette": [hexcol(c) for c in self.cover_palette] if getattr(self, "cover_palette", None) else None,
@@ -334,8 +346,21 @@ class App:
         for i in range(5):
             fw.update(8.0 + i * 0.4, True, 0.5, 0.6)
         u = dict(time=10.0, bass=0.6, mid=0.45, high=0.35, level=0.5, beat=0.35, travel=2.0, hue=0.0)
+        demo = Cover(ctx)
+        demo.update(-1, _demo_cover_png())
+        for i, (bg, _) in enumerate(STAGE_BGS):
+            try:
+                renderer.render("kinetic", u, spec, hist, demo.palette or THEMES["Neon"], target=fbo,
+                                cover=demo, extra={"uBgMode": float(i)}, out_size=(tw, th))
+                img = Image.frombytes("RGB", (tw, th), fbo.read(components=3)).transpose(Image.FLIP_TOP_BOTTOM)
+                buf = io.BytesIO()
+                img.save(buf, "PNG")
+                self.thumbs["kinetic_" + bg] = buf.getvalue()
+            except Exception as e:
+                print("[Vorschau] Bühne", bg, e)
         for key, _ in SCENES:
-            extra = fw.uniforms() if key == "fireworks" else {"uCam": (0.0, 0.0, 0.0), "uFocal": 1.2, "uScroll": 0.0}
+            extra = fw.uniforms() if key == "fireworks" else {"uCam": (0.0, 0.0, 0.0), "uFocal": 1.2, "uScroll": 0.0,
+                                                              "uBgMode": 1.0}
             try:
                 renderer.render(key, u, spec, hist, THEMES["Neon"], target=fbo, extra=extra, out_size=(tw, th))
                 img = Image.frombytes("RGB", (tw, th), fbo.read(components=3)).transpose(Image.FLIP_TOP_BOTTOM)
@@ -502,6 +527,8 @@ class App:
             if scene == "fireworks":
                 fireworks.update(now - t0, beat_now, analyzer.level, analyzer.bass)
                 extra = fireworks.uniforms()
+            elif scene == "kinetic":
+                extra = {"uBgMode": float([k for k, _ in STAGE_BGS].index(self.cfg["stage_bg"]))}
             if lyric_scene:
                 # Ohne Songtext zeigen die Songtext-Szenen Titel und Künstler
                 if status == "ok" and lines:
@@ -544,6 +571,21 @@ class App:
         ctx.release()
         pygame.display.quit()
         pygame.quit()
+
+
+def _demo_cover_png():
+    """Ein gemaltes Beispiel-Cover für die Vorschaubilder im App-Fenster."""
+    from PIL import Image, ImageDraw
+    img = Image.new("RGB", (400, 400))
+    d = ImageDraw.Draw(img)
+    for y in range(400):
+        d.line([(0, y), (400, y)], fill=(int(40 + 190 * y / 400), 20, int(150 - 100 * y / 400)))
+    d.ellipse((100, 80, 300, 280), fill=(255, 175, 45))
+    d.rectangle((0, 290, 400, 400), fill=(12, 30, 95))
+    d.polygon([(0, 290), (140, 200), (260, 290)], fill=(25, 10, 45))
+    buf = io.BytesIO()
+    img.save(buf, "PNG")
+    return buf.getvalue()
 
 
 def single_instance():
