@@ -228,6 +228,20 @@ vec3 bgKaleido(vec2 p, vec2 uv) {
     return col;
 }
 
+// ---------------------------------------------------------------- 5: Minimal (Stil "Stapel")
+
+vec3 bgMinimal(vec2 p, vec2 uv) {
+    vec3 col = vec3(0.012, 0.010, 0.012);
+    col += pal(0.0) * 0.045 * exp(-dot(p, p) * 3.0) * (0.5 + uBass);
+    // leuchtender Bildschirmrand in der Akzentfarbe
+    vec2 e = min(uv, 1.0 - uv) * vec2(uRes.x / uRes.y, 1.0);
+    float g = exp(-e.x * 40.0) + exp(-e.y * 40.0);          // ohne Diagonalen in den Ecken
+    float line = exp(-e.x * 220.0) + exp(-e.y * 220.0);
+    col += pal(0.0) * min(g, 1.2) * (0.28 + 0.3 * uBass + 0.25 * uBeat);
+    col += pal(0.0) * min(line, 1.0) * 0.45;
+    return col;
+}
+
 // ---------------------------------------------------------------- Hauptteil
 
 void main() {
@@ -241,6 +255,10 @@ void main() {
     vec2 pg = p + vec2(glitch * (gh - 0.89) * 0.6, 0.0);
 
     int mode = int(uBgMode + 0.5);
+    if (mode == 5) {
+        fragColor = vec4(clamp(bgMinimal(p, uv), 0.0, 1.0), 1.0);
+        return;
+    }
     vec3 col;
     if (mode == 1) col = bgConcert(pg, uv);
     else if (mode == 2) col = bgMosaic(pg, uv);

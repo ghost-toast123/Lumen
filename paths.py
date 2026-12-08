@@ -11,7 +11,7 @@ CONFIG_PATH = os.path.join(DATA_DIR, "config.json")
 INSTANCE_FILE = os.path.join(DATA_DIR, "instance.json")
 LOG_PATH = os.path.join(DATA_DIR, "lumen.log")
 LYRICS_CACHE = os.path.join(DATA_DIR, "lyrics_cache")
-VERSION = "2.2.0"
+VERSION = "2.3.0"
 
 
 def launch_command():

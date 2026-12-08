@@ -132,6 +132,10 @@
   .d-bounce span { display: inline-block; animation: hop .9s infinite; color: var(--acc2); }
   .d-bounce span:nth-child(odd) { color: var(--acc); }
   @keyframes hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+  .d-stack { flex-direction: column; gap: 0; line-height: 1; color: #f6d79a; }
+  .d-stack .s1 { font-size: 11px; opacity: .8; }
+  .d-stack .s2 { font-size: 22px; text-shadow: 0 0 10px rgba(255,170,60,.5); }
+  .d-stack .s3 { font-size: 12px; background: #ff9a1f; color: #160c02; padding: 0 6px; border-radius: 3px; transform: rotate(-2deg); margin-top: 2px; }
   .d-decode { color: #fff; font-family: Consolas, monospace; text-shadow: 0 0 10px var(--acc2); }
 
   table { width: 100%; border-collapse: collapse; }
@@ -227,7 +231,10 @@
     <div class="styles" id="stagebgs"></div>
     <h2>Schrift-Stil für „Songtext: Bühne“</h2>
     <div class="styles" id="styles"></div>
-    <p class="note">Mit <kbd>Strg</kbd> + <kbd>Alt</kbd> + <kbd>↓</kbd> wechselst du den Stil direkt auf dem Desktop.</p>
+    <div class="card" style="margin-top:12px">
+      <div class="row"><div class="lbl"><b>Uhr und Datum beim Stil „Stapel“</b><span>Wie auf einem Sperrbildschirm</span></div><button class="switch" data-key="stack_clock"></button></div>
+    </div>
+    <p class="note">Mit <kbd>Strg</kbd> + <kbd>Alt</kbd> + <kbd>↓</kbd> wechselst du den Stil direkt auf dem Desktop. Der Stil „Stapel“ bringt seinen eigenen schlichten Hintergrund mit Leuchtrand mit.</p>
   </div>
 
   <!-- Farben -->
@@ -342,6 +349,7 @@ const STYLE_DEMO = {
   decode: '<div class="demo d-decode" data-decode="DECODE">DECODE</div>',
   neon: '<div class="demo d-neon">Neon</div>',
   bigword: '<div class="demo d-bigword">WORT</div>',
+  stack: '<div class="demo d-stack"><span class="s1">ganz</span><span class="s2">oben</span><span class="s3">neu</span></div>',
   bounce: '<div class="demo d-bounce">' + "HÜPF!".split("").map((c, i) => `<span style="animation-delay:${i * .1}s">${c}</span>`).join("") + "</div>",
 };
 

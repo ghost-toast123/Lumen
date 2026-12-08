@@ -1,3 +1,2 @@
-## Neu in Lumen 2.2.0
-- Szene „Songtext: Bühne“ hat jetzt 5 Hintergründe: Konzertbühne, Cover-Mosaik, Schallplatte, Kaleidoskop und Fliessendes Cover
-- Auswahl mit Vorschaubildern im App-Fenster unter „Songtext“
+## Neu in Lumen 2.3.0
+- Neuer Schrift-Stil „Stapel“ für die Szene „Songtext: Bühne“: Wort für Wort übereinander wie auf einem Sperrbildschirm, in der Farbe des Albumcovers, mit Uhr, Datum und Leuchtrand

@@ -57,6 +57,7 @@ DEFAULTS = {
     "first_run_done": False,
     "auto_update": True,
     "stage_bg": "concert",
+    "stack_clock": True,
 }
 
 # Hintergründe der Szene "Songtext: Bühne" (Reihenfolge = uBgMode im Shader)
@@ -85,6 +86,7 @@ VALID = {
     "lyric_style": lambda v: v in dict(STYLES),
     "auto_update": lambda v: isinstance(v, bool),
     "stage_bg": lambda v: v in dict(STAGE_BGS),
+    "stack_clock": lambda v: isinstance(v, bool),
 }
 
 
@@ -528,7 +530,10 @@ class App:
                 fireworks.update(now - t0, beat_now, analyzer.level, analyzer.bass)
                 extra = fireworks.uniforms()
             elif scene == "kinetic":
-                extra = {"uBgMode": float([k for k, _ in STAGE_BGS].index(self.cfg["stage_bg"]))}
+                if self.cfg["lyric_style"] == "stack":
+                    extra = {"uBgMode": 5.0}      # schlichter Hintergrund mit Leuchtrand
+                else:
+                    extra = {"uBgMode": float([k for k, _ in STAGE_BGS].index(self.cfg["stage_bg"]))}
             if lyric_scene:
                 # Ohne Songtext zeigen die Songtext-Szenen Titel und Künstler
                 if status == "ok" and lines:
@@ -545,6 +550,7 @@ class App:
 
             if lyric_scene:
                 if scene == "kinetic":
+                    kinetic.show_clock = self.cfg["stack_clock"]
                     kinetic.draw(ctx.screen, lines=fb["klines"] if show_lines is fb["lines"] else show_lines,
                                  pos=show_pos, playing=s["playing"], beat=analyzer.beat,
                                  bass=analyzer.bass, colors=cols, t=now - t0, dt=dt,
@@ -555,7 +561,8 @@ class App:
                 overlay.draw(ctx.screen, lines=[], status="idle", pos=pos, playing=s["playing"],
                              track_key=card_key, title=s["title"], artist=s["artist"],
                              beat=analyzer.beat, col_a=cols[0], col_b=cols[2], t=now - t0, dt=dt,
-                             cover=cover, card_y=h * 0.1)
+                             cover=cover,
+                             card_y=h * (0.93 if scene == "kinetic" and self.cfg["lyric_style"] == "stack" else 0.1))
             elif self.cfg["lyrics"]:
                 posmode = self.cfg["lyrics_position"]
                 if posmode == "auto":

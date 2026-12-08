@@ -158,7 +158,27 @@ STYLES = [
     ("neon", "Neonröhre"),
     ("bigword", "Ein Wort, ganzer Bildschirm"),
     ("bounce", "Hüpfende Buchstaben"),
+    ("stack", "Stapel – wie ein Sperrbildschirm"),
 ]
+WEEKDAYS = ["Mo.", "Di.", "Mi.", "Do.", "Fr.", "Sa.", "So."]
+MONTHS = ["Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sep.", "Okt.", "Nov.", "Dez."]
+
+BOX_VERT = WORD_VERT
+BOX_FRAG = """
+#version 330
+in vec2 vUv;
+uniform vec3 uCol;
+uniform float uAlpha;
+uniform vec2 uSize;     // Pixel
+out vec4 fragColor;
+void main() {
+    vec2 q = abs(vUv - 0.5) * uSize;
+    float r = min(uSize.x, uSize.y) * 0.12;
+    vec2 dq = max(q - (uSize * 0.5 - r), 0.0);
+    float a = (1.0 - smoothstep(r - 1.2, r, length(dq))) * uAlpha;
+    fragColor = vec4(uCol * a, a);
+}
+"""
 SCRAMBLE = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$%&@*+=?<>/"
 
 
@@ -194,6 +214,16 @@ class KineticLyrics:
         self.line_t = (0.0, 1.0)
         self.last_state = []     # zuletzt gezeichnete Elemente (für den Zerfall)
         self.big_idx = -1
+        # Stil "Stapel"
+        self.font_stack = load_font(FONTS_BOLD, max(40, int(height * 0.115)))
+        self.font_clock = load_font(["seguisl.ttf", "segoeuil.ttf", "segoeui.ttf"] + FONTS_SEMI, max(30, int(height * 0.085)))
+        self.font_date = load_font(FONTS_SEMI, max(12, int(height * 0.022)))
+        self.bprog = ctx.program(vertex_shader=BOX_VERT, fragment_shader=BOX_FRAG)
+        self.bvao = ctx.vertex_array(self.bprog, [])
+        self.stream_ref = None
+        self.stream = []
+        self.s_pos = -1.0
+        self.show_clock = True
 
     # ---- Texturen
     def _tex(self, kind, s):
@@ -204,6 +234,13 @@ class KineticLyrics:
                 t = WordTex(self.ctx, s, self.font, self.fs * 0.22, self.fs * 0.065)
             elif kind == "neon":
                 t = WordTex(self.ctx, s, self.font_neon, self.fs * 0.38, self.fs * 0.065)
+            elif kind == "stack":
+                fs = self.font_stack.size
+                t = WordTex(self.ctx, s, self.font_stack, fs * 0.12, fs * 0.05)
+            elif kind == "clock":
+                t = WordTex(self.ctx, s, self.font_clock, self.font_clock.size * 0.08, 999)
+            elif kind == "date":
+                t = WordTex(self.ctx, s, self.font_date, self.font_date.size * 0.1, 999)
             elif kind == "big":
                 fs = self.font_big.size
                 t = WordTex(self.ctx, s, self.font_big, fs * 0.16, fs * 0.05)
@@ -390,6 +427,8 @@ class KineticLyrics:
     def draw(self, target, *, lines, pos, playing, beat, bass, colors, t, dt,
              style="kinetic", spectrum=None):
         ctx = self.ctx
+        if style == "stack":
+            return self._draw_stack(target, lines, pos, playing, beat, bass, colors, t, dt)
         idx = current_index(lines, pos) if lines else -1
         key = (id(lines), idx, style)
         if key != self.line_key:
@@ -542,6 +581,138 @@ class KineticLyrics:
                        0.5 + 1.2 * s, c["col"])
             drawn.append((c["tex"], c["x"], y, sc, rot, c["col"]))
         return drawn
+
+
+    # ---- Stil "Stapel": durchgehender Wortstrom, immer drei Wörter übereinander
+    def _build_stream(self, lines):
+        out = []
+        for i, (ts, text) in enumerate(lines):
+            words = text.split()
+            if not words:
+                continue
+            nxt = lines[i + 1][0] if i + 1 < len(lines) else ts + 4.0
+            dur = max(0.4, min(nxt - ts, 8.0)) * 0.85
+            weights = [len(w) + 2.0 for w in words]
+            total, acc = sum(weights), 0.0
+            for w, wt in zip(words, weights):
+                out.append({"word": w, "t": ts + acc / total * dur, "end": nxt})
+                acc += wt
+        return out
+
+    def _box(self, x, y, w, h, rot, col, alpha):
+        p = self.bprog
+        p["uScreen"].value = (self.W, self.H)
+        p["uCenter"].value = (x, y)
+        p["uSize"].value = (w, h)
+        p["uRot"].value = rot
+        p["uCol"].value = col
+        p["uAlpha"].value = max(0.0, min(1.0, alpha))
+        self.bvao.render(moderngl.TRIANGLE_STRIP, vertices=4)
+
+    def _draw_stack(self, target, lines, pos, playing, beat, bass, colors, t, dt):
+        ctx = self.ctx
+        if lines is not self.stream_ref:
+            self.stream_ref = lines
+            self.stream = self._build_stream(lines) if lines else []
+            self.s_pos = -1.0
+        st = self.stream
+        k = -1
+        for i, w in enumerate(st):
+            if w["t"] <= pos:
+                k = i
+            else:
+                break
+        if abs(k - self.s_pos) > 4:
+            self.s_pos = k - 1.0
+        prev = self.s_pos
+        self.s_pos += (k - self.s_pos) * (1 - math.exp(-max(0.0, min(dt, 0.1)) * 13.0))
+        vel = (self.s_pos - prev) / max(dt, 1e-3)
+
+        # in Pausen (Instrumental) ausblenden
+        vis = 1.0
+        if k >= 0:
+            gap = pos - st[k]["t"]
+            nxt_t = st[k + 1]["t"] if k + 1 < len(st) else st[k]["end"] + 2.0
+            if nxt_t - st[k]["t"] > 5.0 and gap > 2.5:
+                vis = max(0.0, 1.0 - (gap - 2.5) / 0.6)
+        else:
+            vis = 0.0
+
+        accent = colors[0]
+        light = tuple(min(1.0, c * 0.55 + 0.45 * 0.92) for c in accent)   # helle, warme Schriftfarbe
+        dark = (0.03, 0.025, 0.02)
+
+        target.use()
+        ctx.viewport = (0, 0, self.W, self.H)
+        ctx.enable(moderngl.BLEND)
+        ctx.blend_func = (moderngl.ONE, moderngl.ONE_MINUS_SRC_ALPHA)
+        self.wprog["uScreen"].value = (self.W, self.H)
+        self.wprog["uTex"].value = 0
+
+        H = self.H
+        cy = H * 0.56
+        # Plätze: d = Alter des Wortes (0 = neuestes, unten im Block)
+        slots = [  # (y, Grösse, Block, Deckkraft)
+            (cy + H * 0.27, 0.55, 1.0, 0.0),    # d = -1: kommt von unten
+            (cy + H * 0.15, 0.72, 1.0, 1.0),    # d = 0: neu, im Block
+            (cy, 1.25, 0.0, 1.0),               # d = 1: gross in der Mitte
+            (cy - H * 0.14, 0.62, 0.0, 0.95),   # d = 2: klein oben
+            (cy - H * 0.22, 0.45, 0.0, 0.0),    # d = 3: verschwindet
+        ]
+
+        def slot(d):
+            d = max(-1.0, min(3.0, d)) + 1.0
+            i = min(int(math.floor(d)), 3)
+            f = d - i
+            a, b = slots[i], slots[i + 1]
+            return tuple(a[j] + (b[j] - a[j]) * f for j in range(4))
+
+        drawn = []
+        for i in range(max(0, k - 3), k + 1):
+            d = self.s_pos - i
+            if d < -1.0 or d > 3.0:
+                continue
+            y, sc, box, alpha = slot(d)
+            if d > 0:
+                box = max(0.0, 1.0 - d * 3.0)      # Block verschwindet schnell beim Hochrutschen
+            alpha *= vis * (1.0 if playing else 0.6)
+            if alpha <= 0.01:
+                continue
+            tex = self._tex("stack", st[i]["word"])
+            sc *= 1.0 + 0.04 * beat * (1.0 if 0.5 < d < 1.5 else 0.0)
+            iw = self._ink_w(tex, sc)
+            ih = tex.ink_h * sc
+            rot = -0.035 * box
+            x = self.W / 2
+            if box > 0.01:
+                self._box(x, y + ih * 0.04, iw + ih * 0.35, ih * 0.82, rot, accent, alpha * box)
+            # Bewegungsunschärfe beim Hochrutschen
+            blur = min(1.0, abs(vel) * 0.2)
+            ghosts = [(0.0, 1.0)]
+            if blur > 0.08:
+                ghosts += [(0.012 * j, 0.32 * (1 - j / 6.0)) for j in range(1, 6)]
+            for off, ga in reversed(ghosts):
+                gy = y + off * H * blur * (1 if vel > 0 else -1)
+                if box < 0.99:
+                    self._quad(tex, x, gy, sc, 0.0, alpha * (1 - box) * ga, 0.0, 0.0, 0.35 * ga, light, tint=0.9)
+                if box > 0.01:
+                    self._quad(tex, x, gy, sc, rot, alpha * box * ga, 0.0, 0.0, 0.0, dark, tint=1.0)
+            drawn.append((tex, x, y, sc, 0.0, accent))
+
+        # Uhr und Datum
+        if self.show_clock:
+            now = time.localtime()
+            clock = time.strftime("%H:%M", now)
+            date = f"{WEEKDAYS[now.tm_wday]} {now.tm_mday}. {MONTHS[now.tm_mon - 1]}"
+            ct = self._tex("clock", clock)
+            dtex = self._tex("date", date)
+            grey = (0.72, 0.72, 0.74)
+            self._quad(dtex, self.W / 2, H * 0.115, 1.0, 0.0, 0.85, 0.0, 0.0, 0.0, grey, tint=1.0)
+            self._quad(ct, self.W / 2, H * 0.19, 1.0, 0.0, 0.85, 0.0, 0.0, 0.1, grey, tint=1.0)
+
+        ctx.disable(moderngl.BLEND)
+        self.last_state = drawn
+        self._gc()
 
 
 # ---------------------------------------------------------------- 3D-Tunnel
