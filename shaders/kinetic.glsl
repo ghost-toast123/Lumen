@@ -2,6 +2,8 @@
 // (die Schrift selbst zeichnet lyricscenes.py darüber)
 // uBgMode: 0 Fliessend, 1 Konzertbühne, 2 Cover-Mosaik, 3 Schallplatte, 4 Kaleidoskop
 uniform float uBgMode;
+uniform float uSepia;     // 1 = Bereiche ausserhalb des Hauptbildschirms in Sepia (Stil "Sternbild")
+uniform vec4  uPrimary;   // Hauptbildschirm als uv-Rechteck (x0, y0, x1, y1)
 
 // ---------------------------------------------------------------- Hilfen
 
@@ -242,6 +244,28 @@ vec3 bgMinimal(vec2 p, vec2 uv) {
     return col;
 }
 
+// ---------------------------------------------------------------- 6: Cover gross (Stil "Sternbild")
+
+vec3 bgCoverBig(vec2 p, vec2 uv) {
+    float aspect = uRes.x / uRes.y;
+    vec2 q = p - uCam.xy * 0.35;                                  // Parallaxe zur Kamera
+    q = rot(sin(uTime * 0.031) * 0.025) * q;
+    float zoom = 1.12 + 0.05 * sin(uTime * 0.043);
+    vec2 cuv = vec2(q.x, -q.y) / (aspect * zoom) + 0.5
+             + vec2(sin(uTime * 0.021), cos(uTime * 0.017)) * 0.025;
+    vec3 c = coverSharp(clamp(cuv, 0.002, 0.998));
+    float l = dot(c, vec3(0.299, 0.587, 0.114));
+    c = mix(vec3(l), c, 0.85);                                    // leicht entsättigt
+    c = 1.0 - exp(-c * 1.1);
+    c *= 0.62 + 0.08 * uBass;
+    c *= 1.0 - 0.35 * dot(p, p);
+    if (uSepia > 0.5 && (uv.x < uPrimary.x || uv.x > uPrimary.z || uv.y < uPrimary.y || uv.y > uPrimary.w)) {
+        float s = dot(c, vec3(0.299, 0.587, 0.114));
+        c = vec3(s) * vec3(1.25, 1.0, 0.68) * 1.15;               // warmer Sepia-Ton
+    }
+    return c;
+}
+
 // ---------------------------------------------------------------- Hauptteil
 
 void main() {
@@ -255,6 +279,10 @@ void main() {
     vec2 pg = p + vec2(glitch * (gh - 0.89) * 0.6, 0.0);
 
     int mode = int(uBgMode + 0.5);
+    if (mode == 6) {
+        fragColor = vec4(clamp(bgCoverBig(p, uv), 0.0, 1.0), 1.0);
+        return;
+    }
     if (mode == 5) {
         fragColor = vec4(clamp(bgMinimal(p, uv), 0.0, 1.0), 1.0);
         return;

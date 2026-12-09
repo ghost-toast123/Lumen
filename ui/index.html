@@ -232,9 +232,10 @@
     <h2>Schrift-Stil für „Songtext: Bühne“</h2>
     <div class="styles" id="styles"></div>
     <div class="card" style="margin-top:12px">
-      <div class="row"><div class="lbl"><b>Uhr und Datum beim Stil „Stapel“</b><span>Wie auf einem Sperrbildschirm</span></div><button class="switch" data-key="stack_clock"></button></div>
+      <div class="row"><div class="lbl"><b>Uhr und Datum bei „Stapel“ und „Sternbild“</b><span>Wie auf einem Sperrbildschirm</span></div><button class="switch" data-key="stack_clock"></button></div>
+      <div class="row"><div class="lbl"><b>Sepia auf weiteren Bildschirmen</b><span>Beim Stil „Sternbild“ mit „Über alle Bildschirme“: die anderen Bildschirme in warmem Sepia</span></div><button class="switch" data-key="sepia_second"></button></div>
     </div>
-    <p class="note">Mit <kbd>Strg</kbd> + <kbd>Alt</kbd> + <kbd>↓</kbd> wechselst du den Stil direkt auf dem Desktop. Der Stil „Stapel“ bringt seinen eigenen schlichten Hintergrund mit Leuchtrand mit.</p>
+    <p class="note">Mit <kbd>Strg</kbd> + <kbd>Alt</kbd> + <kbd>↓</kbd> wechselst du den Stil direkt auf dem Desktop. „Stapel“ und „Sternbild“ bringen ihre eigenen Hintergründe mit.</p>
   </div>
 
   <!-- Farben -->
@@ -349,6 +350,7 @@ const STYLE_DEMO = {
   decode: '<div class="demo d-decode" data-decode="DECODE">DECODE</div>',
   neon: '<div class="demo d-neon">Neon</div>',
   bigword: '<div class="demo d-bigword">WORT</div>',
+  constellation: '<div class="demo d-star"><svg viewBox="0 0 160 64" width="160" height="64"><g stroke="#efe8d8" stroke-opacity=".6" stroke-width="1" fill="none"><path d="M20 44 L52 22 L84 40 L118 18"/><circle cx="118" cy="18" r="9"/><path d="M118 11v14M111 18h14"/></g><g fill="#efe8d8" font-size="8" font-family="Segoe UI"><text x="14" y="55">ein</text><text x="44" y="15">Wort</text><text x="78" y="51">als</text><text x="104" y="40" font-size="13" font-weight="700">Stern</text></g></svg></div>',
   stack: '<div class="demo d-stack"><span class="s1">ganz</span><span class="s2">oben</span><span class="s3">neu</span></div>',
   bounce: '<div class="demo d-bounce">' + "HÜPF!".split("").map((c, i) => `<span style="animation-delay:${i * .1}s">${c}</span>`).join("") + "</div>",
 };

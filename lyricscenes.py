@@ -161,7 +161,42 @@ STYLES = [
     ("bigword", "Ein Wort, ganzer Bildschirm"),
     ("bounce", "Hüpfende Buchstaben"),
     ("stack", "Stapel – wie ein Sperrbildschirm"),
+    ("constellation", "Sternbild – Wörter als Sterne"),
 ]
+
+SHAPE_FRAG = """
+#version 330
+in vec2 vUv;
+uniform vec3 uCol;
+uniform float uAlpha;
+uniform float uMode;     // 0 Linie, 1 Fadenkreuz-Kreis, 2 Stern
+uniform float uGrow;     // 0..1 (Linie wächst / Kreis öffnet sich)
+out vec4 fragColor;
+void main() {
+    vec2 q = vUv - 0.5;
+    float a = 0.0;
+    if (uMode < 0.5) {
+        if (vUv.x > uGrow) discard;
+        a = smoothstep(0.5, 0.0, abs(q.y)) ;
+    } else if (uMode < 1.5) {
+        float r = length(q) * 2.0;
+        float R = 0.82 * uGrow;
+        a = smoothstep(0.035, 0.0, abs(r - R));
+        float cross = smoothstep(0.012, 0.0, min(abs(q.x), abs(q.y))) * step(0.18, r) * step(r, 0.62 * uGrow);
+        a = max(a, cross * 0.8);
+        float star = pow(max(0.0, 1.0 - abs(q.x) * 40.0), 2.0) * smoothstep(0.25, 0.0, abs(q.y))
+                   + pow(max(0.0, 1.0 - abs(q.y) * 40.0), 2.0) * smoothstep(0.25, 0.0, abs(q.x));
+        a = max(a, star + 0.6 * exp(-r * r * 300.0));
+    } else {
+        float r = length(q) * 2.0;
+        float star = pow(max(0.0, 1.0 - abs(q.x) * 18.0), 2.0) * smoothstep(0.5, 0.0, abs(q.y))
+                   + pow(max(0.0, 1.0 - abs(q.y) * 18.0), 2.0) * smoothstep(0.5, 0.0, abs(q.x));
+        a = star * 0.7 + exp(-r * r * 60.0);
+    }
+    a = clamp(a, 0.0, 1.0) * uAlpha;
+    fragColor = vec4(uCol * a, a);
+}
+"""
 WEEKDAYS = ["Mo.", "Di.", "Mi.", "Do.", "Fr.", "Sa.", "So."]
 MONTHS = ["Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sep.", "Okt.", "Nov.", "Dez."]
 
@@ -226,6 +261,16 @@ class KineticLyrics:
         self.stream = []
         self.s_pos = -1.0
         self.show_clock = True
+        # Stil "Sternbild"
+        self.font_star = load_font(FONTS_BOLD, max(30, int(height * 0.075)))
+        self.font_star_small = load_font(FONTS_SEMI, max(11, int(height * 0.022)))
+        self.sprog = ctx.program(vertex_shader=WORD_VERT, fragment_shader=SHAPE_FRAG)
+        self.svao = ctx.vertex_array(self.sprog, [])
+        self.area = (0, 0, width, height)     # Bereich (Hauptbildschirm), in dem die Wörter liegen
+        self.cam = [0.0, 0.0]
+        self.star_ref = None
+        self.star_pos = []
+        self.star_seen = {}
 
     # ---- Texturen
     def _tex(self, kind, s):
@@ -239,6 +284,10 @@ class KineticLyrics:
             elif kind == "stack":
                 fs = self.font_stack.size
                 t = WordTex(self.ctx, s, self.font_stack, fs * 0.12, fs * 0.05)
+            elif kind == "star":
+                t = WordTex(self.ctx, s, self.font_star, self.font_star.size * 0.14, 999)
+            elif kind == "starsmall":
+                t = WordTex(self.ctx, s, self.font_star_small, self.font_star_small.size * 0.12, 999)
             elif kind == "clock":
                 t = WordTex(self.ctx, s, self.font_clock, self.font_clock.size * 0.08, 999)
             elif kind == "date":
@@ -431,6 +480,8 @@ class KineticLyrics:
         ctx = self.ctx
         if style == "stack":
             return self._draw_stack(target, lines, pos, playing, beat, bass, colors, t, dt)
+        if style == "constellation":
+            return self._draw_constellation(target, lines, pos, playing, beat, bass, colors, t, dt)
         idx = current_index(lines, pos) if lines else -1
         key = (id(lines), idx, style)
         if key != self.line_key:
@@ -714,6 +765,158 @@ class KineticLyrics:
 
         ctx.disable(moderngl.BLEND)
         self.last_state = drawn
+        self._gc()
+
+
+    # ---- Stil "Sternbild": jedes Wort ein Stern, verbunden zu einem Sternbild
+    def cam_uniform(self):
+        return (self.cam[0] / self.H, -self.cam[1] / self.H, 0.0)
+
+    def _shape(self, mode, x, y, w, h, rot, col, alpha, grow=1.0):
+        p = self.sprog
+        p["uScreen"].value = (self.W, self.H)
+        p["uCenter"].value = (x, y)
+        p["uSize"].value = (w, h)
+        p["uRot"].value = rot
+        p["uCol"].value = col
+        p["uAlpha"].value = max(0.0, min(1.0, alpha))
+        p["uMode"].value = float(mode)
+        p["uGrow"].value = max(0.0, min(1.0, grow))
+        self.svao.render(moderngl.TRIANGLE_STRIP, vertices=4)
+
+    def _line(self, a, b, col, alpha, width, grow=1.0):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        L = math.hypot(dx, dy)
+        if L < 1:
+            return
+        ang = math.atan2(dy, dx)
+        # Quad so legen, dass es bei a beginnt (uGrow schneidet ab a ab)
+        cx, cy = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+        self._shape(0, cx, cy, L, width, ang, col, alpha, grow)
+
+    def _star_positions(self, n, seed):
+        ax, ay, aw, ah = self.area
+        x0, x1 = ax + aw * 0.12, ax + aw * 0.88
+        y0, y1 = ay + ah * 0.30, ay + ah * 0.85
+        rnd = random.Random(seed)
+        pts = []
+        x, y = (x0 + x1) / 2, (y0 + y1) / 2
+        for i in range(n):
+            recent = pts[-12:]
+            best, best_d = None, -1.0
+            for _ in range(24):
+                ang = rnd.uniform(0, 2 * math.pi)
+                dist = rnd.uniform(0.17, 0.36) * ah
+                nx, ny = x + math.cos(ang) * dist, y + math.sin(ang) * dist * 0.8
+                if not (x0 < nx < x1 and y0 < ny < y1):
+                    continue
+                # Abstand zu den letzten Sternen, damit sich Wörter nicht stapeln
+                dmin = min((math.hypot(nx - px, ny - py) for px, py in recent), default=1e9)
+                if dmin > 0.12 * ah:
+                    best = (nx, ny)
+                    break
+                if dmin > best_d:
+                    best, best_d = (nx, ny), dmin
+            nx, ny = best if best else (rnd.uniform(x0, x1), rnd.uniform(y0, y1))
+            x, y = nx, ny
+            pts.append((x, y))
+        return pts
+
+    def _draw_constellation(self, target, lines, pos, playing, beat, bass, colors, t, dt):
+        ctx = self.ctx
+        dt = max(0.0, min(dt, 0.1))
+        if lines is not self.star_ref:
+            self.star_ref = lines
+            self.stream = self._build_stream(lines) if lines else []
+            seed = sum(ord(c) for w in self.stream[:30] for c in w["word"]) + len(self.stream)
+            self.star_pos = self._star_positions(len(self.stream), seed)
+            self.star_seen = {}
+        st = self.stream
+        k = -1
+        for i, w in enumerate(st):
+            if w["t"] <= pos:
+                k = i
+            else:
+                break
+        # Pause: alles langsam ausblenden
+        vis = 1.0
+        if k < 0:
+            vis = 0.0
+        else:
+            nxt_t = st[k + 1]["t"] if k + 1 < len(st) else st[k]["end"] + 2.0
+            gap = pos - st[k]["t"]
+            if nxt_t - st[k]["t"] > 5.0 and gap > 3.0:
+                vis = max(0.0, 1.0 - (gap - 3.0) / 1.2)
+        now = time.perf_counter()
+        for i in range(max(0, k - 16), k + 1):
+            self.star_seen.setdefault(i, now)
+
+        # Kamera driftet sanft zum aktuellen Wort
+        if k >= 0:
+            ax, ay, aw, ah = self.area
+            tx = (self.star_pos[k][0] - (ax + aw / 2)) * 0.25
+            ty = (self.star_pos[k][1] - (ay + ah * 0.55)) * 0.25
+            f = 1 - math.exp(-dt * 1.2)
+            self.cam[0] += (tx - self.cam[0]) * f
+            self.cam[1] += (ty - self.cam[1]) * f
+        cx, cy = self.cam
+
+        cream = (0.96, 0.93, 0.86)
+        accent = tuple(0.7 * c + 0.3 for c in colors[0])
+        target.use()
+        ctx.viewport = (0, 0, self.W, self.H)
+        ctx.enable(moderngl.BLEND)
+        ctx.blend_func = (moderngl.ONE, moderngl.ONE_MINUS_SRC_ALPHA)
+        self.wprog["uScreen"].value = (self.W, self.H)
+        self.wprog["uTex"].value = 0
+        dim = vis * (1.0 if playing else 0.6)
+        H = self.H
+        lo = max(0, k - 14)
+
+        def P(i):
+            return (self.star_pos[i][0] - cx, self.star_pos[i][1] - cy)
+
+        def age_alpha(i):
+            return max(0.0, 1.0 - (k - i) / 14.0)
+
+        # Linien
+        for i in range(lo + 1, k + 1):
+            grow = min(1.0, (now - self.star_seen.get(i, now)) / 0.35)
+            a = 0.55 * min(age_alpha(i), age_alpha(i - 1) + 0.1) * dim
+            self._line(P(i - 1), P(i), cream, a, max(1.5, H * 0.0022), grow)
+            if i >= 3 and i % 3 == 0:
+                self._line(P(i - 3), P(i), cream, a * 0.45, max(1.0, H * 0.0015), grow)
+        # Sterne und kleine Beschriftungen
+        for i in range(lo, k):
+            px, py = P(i)
+            a = age_alpha(i) * dim
+            self._shape(2, px, py, H * 0.03, H * 0.03, 0.0, cream, a * 0.9)
+            tex = self._tex("starsmall", st[i]["word"])
+            self._quad(tex, px + self._ink_w(tex) * 0.5 + H * 0.008, py + H * 0.022, 1.0, 0.0,
+                       a * 0.85, 0.0, 0.0, 0.2, cream, tint=1.0)
+        # aktuelles Wort mit Fadenkreuz
+        if k >= 0:
+            px, py = P(k)
+            age = now - self.star_seen.get(k, now)
+            e = ease_out_cubic(min(1.0, age / 0.5))
+            ring = H * (0.075 + 0.006 * beat)
+            self._shape(1, px, py, ring * 2, ring * 2, 0.0, accent, (0.9 * e) * dim, grow=e)
+            tex = self._tex("star", st[k]["word"])
+            sc = 1.0 + 0.25 * (1 - e) + 0.03 * beat
+            self._quad(tex, px, py + ring * 0.95 + tex.ink_h * 0.25, sc, 0.0, min(1.0, age * 4) * dim,
+                       0.0, 0.0, 0.55 + 0.4 * beat, cream, tint=1.0)
+
+        # Uhr
+        if self.show_clock:
+            ax, ay, aw, ah = self.area
+            now_t = time.localtime()
+            ct = self._tex("clock", time.strftime("%H:%M", now_t))
+            dtex = self._tex("date", f"{WEEKDAYS[now_t.tm_wday]} {now_t.tm_mday}. {MONTHS[now_t.tm_mon - 1]}")
+            self._quad(dtex, ax + aw / 2, ay + ah * 0.085, 1.0, 0.0, 0.8, 0.0, 0.0, 0.0, cream, tint=1.0)
+            self._quad(ct, ax + aw / 2, ay + ah * 0.16, 1.0, 0.0, 0.75, 0.0, 0.0, 0.15, cream, tint=1.0)
+
+        ctx.disable(moderngl.BLEND)
+        self.last_state = []
         self._gc()
 
 

@@ -72,6 +72,14 @@ def screen_rect(all_monitors=False):
     return (0, 0, user32.GetSystemMetrics(0), user32.GetSystemMetrics(1))
 
 
+def primary_in_window(x, y, w, h):
+    """Rechteck des Hauptbildschirms relativ zum Wallpaper-Fenster (Pixel)."""
+    pw, ph = user32.GetSystemMetrics(0), user32.GetSystemMetrics(1)
+    px, py = -x, -y
+    px, py = max(0, min(px, w - 1)), max(0, min(py, h - 1))
+    return (px, py, min(pw, w - px), min(ph, h - py))
+
+
 def virtual_origin():
     return user32.GetSystemMetrics(76), user32.GetSystemMetrics(77)
 

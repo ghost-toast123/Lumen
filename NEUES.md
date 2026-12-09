@@ -1,3 +1,3 @@
-## Neu in Lumen 2.3.1
-- Songtext bleibt auch bei hellen und schwarz-weissen Albumcovern gut lesbar (weniger Überstrahlen, dunkler Schein hinter der Schrift)
-- Konzertbühne etwas weniger grell
+## Neu in Lumen 2.4.0
+- Neuer Schrift-Stil „Sternbild“: jedes Wort wird zum Stern mit Fadenkreuz, feine Linien verbinden sie zu einem Sternbild, dahinter das Albumcover gross und langsam schwenkend
+- Auf Wunsch die weiteren Bildschirme in warmem Sepia

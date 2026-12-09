@@ -58,6 +58,7 @@ DEFAULTS = {
     "auto_update": True,
     "stage_bg": "concert",
     "stack_clock": True,
+    "sepia_second": True,
 }
 
 # Hintergründe der Szene "Songtext: Bühne" (Reihenfolge = uBgMode im Shader)
@@ -87,6 +88,7 @@ VALID = {
     "auto_update": lambda v: isinstance(v, bool),
     "stage_bg": lambda v: v in dict(STAGE_BGS),
     "stack_clock": lambda v: isinstance(v, bool),
+    "sepia_second": lambda v: isinstance(v, bool),
 }
 
 
@@ -402,6 +404,11 @@ class App:
         renderer = Renderer(ctx, w, h, self.cfg["quality"])
         overlay = LyricsOverlay(ctx, w, h)
         kinetic = KineticLyrics(ctx, w, h)
+        if not self.window_mode:
+            try:
+                kinetic.area = desktop.primary_in_window(x, y, w, h)
+            except Exception:
+                pass
         tunnel = TunnelLyrics(ctx, w, h)
         cover = Cover(ctx)
         fireworks = Fireworks(w / h)
@@ -532,6 +539,11 @@ class App:
             elif scene == "kinetic":
                 if self.cfg["lyric_style"] == "stack":
                     extra = {"uBgMode": 5.0}      # schlichter Hintergrund mit Leuchtrand
+                elif self.cfg["lyric_style"] == "constellation":
+                    ax, ay, aw, ah = kinetic.area
+                    extra = {"uBgMode": 6.0, "uCam": kinetic.cam_uniform(),
+                             "uSepia": 1.0 if (self.cfg["sepia_second"] and (aw < w or ah < h)) else 0.0,
+                             "uPrimary": (ax / w, 1.0 - (ay + ah) / h, (ax + aw) / w, 1.0 - ay / h)}
                 else:
                     extra = {"uBgMode": float([k for k, _ in STAGE_BGS].index(self.cfg["stage_bg"]))}
             if lyric_scene:
@@ -562,7 +574,8 @@ class App:
                              track_key=card_key, title=s["title"], artist=s["artist"],
                              beat=analyzer.beat, col_a=cols[0], col_b=cols[2], t=now - t0, dt=dt,
                              cover=cover,
-                             card_y=h * (0.93 if scene == "kinetic" and self.cfg["lyric_style"] == "stack" else 0.1))
+                             card_y=h * (0.93 if scene == "kinetic" and self.cfg["lyric_style"] in ("stack", "constellation")
+                                         else 0.1))
             elif self.cfg["lyrics"]:
                 posmode = self.cfg["lyrics_position"]
                 if posmode == "auto":
