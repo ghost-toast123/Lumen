@@ -27,6 +27,9 @@ python -m PyInstaller --noconfirm --clean --windowed `
     --collect-all glcontext `
     --collect-all pyaudiowpatch `
     --hidden-import pystray._win32 `
+    --hidden-import qrcode.image.pil `
+    --collect-submodules openrgb `
+    --hidden-import tkinter `
     --distpath "$Root\build\dist" `
     --workpath "$Root\build\work" `
     --specpath "$Root\build" `

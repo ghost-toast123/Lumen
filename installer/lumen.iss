@@ -10,7 +10,7 @@ AppId={{8F3C2A71-5B4E-4D2A-9C61-7E2B1A4D9F10}
 AppName=Lumen
 AppVersion={#AppVersion}
 AppVerName=Lumen {#AppVersion}
-AppPublisher=Jonas Stoffel
+AppPublisher=ghost-toast123
 DefaultDirName={localappdata}\Programs\Lumen
 DisableDirPage=yes
 DisableProgramGroupPage=yes
@@ -46,6 +46,8 @@ Type: files; Name: "{autodesktop}\PulseWall.lnk"
 
 [Files]
 Source: "..\build\dist\Lumen\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; Bildschirmschoner: dieselbe Programmdatei unter dem Namen Lumen.scr
+Source: "..\build\dist\Lumen\Lumen.exe"; DestDir: "{app}"; DestName: "Lumen.scr"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\Lumen"; Filename: "{app}\Lumen.exe"; Comment: "Musikreaktives Live-Wallpaper"
@@ -63,3 +65,4 @@ Filename: "{app}\Lumen.exe"; Description: "{cm:LaunchProgram,Lumen}"; Flags: now
 
 [UninstallRun]
 Filename: "{app}\Lumen.exe"; Parameters: "--quit"; Flags: runhidden waituntilterminated; RunOnceId: "QuitLumen"
+Filename: "{app}\Lumen.exe"; Parameters: "--cleanup"; Flags: runhidden waituntilterminated; RunOnceId: "CleanupLumen"

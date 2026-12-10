@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0b14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Lumen Fernbedienung</title>
+<link rel="icon" href="/icon.png?t=__TOKEN__">
+<link rel="apple-touch-icon" href="/icon.png?t=__TOKEN__">
+<style>
+  :root { --bg: #0d0b14; --panel: #17132a; --line: #2a2540; --text: #ece9f5; --muted: #8f88a8; --acc: #ff3cc8; --acc2: #3cdcf0; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  header img { width: 30px; height: 30px; border-radius: 8px; }
+  header b { font-size: 18px; }
+  .now { background: radial-gradient(120% 120% at 0 0, rgba(255,60,200,.18), transparent 60%), var(--panel);
+    border: 1px solid var(--line); border-radius: 20px; padding: 16px; }
+  .top { display: flex; gap: 14px; align-items: center; }
+  .cover { width: 78px; height: 78px; border-radius: 14px; background: var(--line) center/cover; flex: none; }
+  .meta { min-width: 0; }
+  .t { font-size: 18px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .a { color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .line { color: var(--acc2); font-size: 13px; margin-top: 6px; font-style: italic; min-height: 16px; }
+  .ctrl { display: flex; justify-content: center; gap: 22px; margin-top: 16px; }
+  .ctrl button { width: 58px; height: 58px; border-radius: 50%; border: 0; background: var(--line); color: var(--text);
+    display: grid; place-items: center; }
+  .ctrl button.big { width: 70px; height: 70px; background: linear-gradient(135deg, var(--acc), #7b5cff); }
+  .ctrl svg { width: 24px; height: 24px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); margin: 24px 0 10px; font-weight: 600; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .scene { border-radius: 14px; overflow: hidden; background: var(--panel); border: 2px solid transparent; }
+  .scene.on { border-color: var(--acc); }
+  .scene img { width: 100%; aspect-ratio: 16/9; display: block; object-fit: cover; }
+  .scene span { display: block; padding: 7px 9px; font-size: 13px; font-weight: 600; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { padding: 9px 14px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); color: var(--text); font-size: 14px; }
+  .chip.on { background: var(--acc); border-color: var(--acc); color: #fff; }
+  .row { display: flex; gap: 10px; }
+  .row button { flex: 1; padding: 13px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font-size: 15px; }
+  .row button.on { border-color: var(--acc2); color: var(--acc2); }
+  .err { display: none; text-align: center; color: var(--muted); padding: 30px 10px; }
+</style>
+</head>
+<body>
+<header><img src="/icon.png?t=__TOKEN__" alt=""><b>Lumen</b></header>
+<div class="err" id="err">Lumen ist gerade nicht erreichbar.<br>Ist der PC an und im selben WLAN?</div>
+<div id="main">
+  <section class="now">
+    <div class="top">
+      <div class="cover" id="cover"></div>
+      <div class="meta"><div class="t" id="title">Nichts</div><div class="a" id="artist"></div><div class="line" id="line"></div></div>
+    </div>
+    <div class="ctrl">
+      <button onclick="act('media_prev')" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button class="big" onclick="act('media_playpause')" aria-label="Play/Pause" id="pp"></button>
+      <button onclick="act('media_next')" aria-label="Weiter"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+    </div>
+  </section>
+
+  <h2>Wallpaper</h2>
+  <div class="row">
+    <button onclick="act('prev_scene')">‹ Szene</button>
+    <button id="lyr" onclick="set('lyrics', !S.cfg.lyrics)">Songtext</button>
+    <button onclick="act('next_scene')">Szene ›</button>
+  </div>
+
+  <h2>Szenen</h2>
+  <div class="grid" id="scenes"></div>
+
+  <h2>Schrift-Stil (Bühne)</h2>
+  <div class="chips" id="styles"></div>
+
+  <h2>Hintergrund (Bühne)</h2>
+  <div class="chips" id="bgs"></div>
+
+  <h2>Farben</h2>
+  <div class="chips" id="themes"></div>
+</div>
+<script>
+const T = "__TOKEN__";
+let S = null, built = false, coverId = -1;
+const H = { "X-Lumen-Remote": T, "Content-Type": "application/json" };
+const api = (p, b) => fetch(p, b === undefined ? { headers: H } : { method: "POST", headers: H, body: JSON.stringify(b) }).then(r => r.json());
+function set(k, v) { if (S) S.cfg[k] = v; render(); api("/api/r/set", { [k]: v }); }
+function act(n) { if (navigator.vibrate) navigator.vibrate(10); api("/api/r/action", { name: n }).then(poll); }
+function chips(id, items, key, label) {
+  const el = document.getElementById(id);
+  el.innerHTML = items.map(i => `<button class="chip" data-id="${i.id}">${label(i)}</button>`).join("");
+  el.querySelectorAll(".chip").forEach(c => c.onclick = () => set(key, c.dataset.id));
+}
+function build() {
+  const g = document.getElementById("scenes");
+  g.innerHTML = S.scenes.map(s => `<div class="scene" data-id="${s.id}"><img src="/thumb/${s.id}.png?t=${T}" alt=""><span>${s.name.replace("Songtext: ", "♪ ")}</span></div>`).join("");
+  g.querySelectorAll(".scene").forEach(el => el.onclick = () => set("scene", el.dataset.id));
+  chips("styles", S.styles, "lyric_style", s => s.name.split(" – ")[0]);
+  chips("bgs", S.stage_bgs || [], "stage_bg", b => b.name);
+  chips("themes", S.themes, "theme", t => t.id === "Cover" ? "Cover" : t.name);
+  built = true;
+}
+function render() {
+  if (!S) return;
+  if (!built) build();
+  const c = S.cfg, active = S.pending_scene || c.scene;
+  document.querySelectorAll(".scene").forEach(e => e.classList.toggle("on", e.dataset.id === active));
+  document.querySelectorAll("#styles .chip").forEach(e => e.classList.toggle("on", e.dataset.id === c.lyric_style));
+  document.querySelectorAll("#bgs .chip").forEach(e => e.classList.toggle("on", e.dataset.id === c.stage_bg));
+  document.querySelectorAll("#themes .chip").forEach(e => e.classList.toggle("on", e.dataset.id === c.theme));
+  document.getElementById("lyr").classList.toggle("on", !!c.lyrics);
+  const n = S.now;
+  document.getElementById("title").textContent = n.title || "Nichts";
+  document.getElementById("artist").textContent = n.artist || "";
+  document.getElementById("line").textContent = n.line ? "♪ " + n.line : "";
+  document.getElementById("pp").innerHTML = n.playing
+    ? '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l12-7z"/></svg>';
+  if (n.cover_id !== coverId) {
+    coverId = n.cover_id;
+    document.getElementById("cover").style.backgroundImage = coverId ? `url(/api/r/cover?t=${T}&i=${coverId})` : "";
+  }
+}
+async function poll() {
+  try {
+    S = await api("/api/r/state");
+    document.getElementById("err").style.display = "none";
+    document.getElementById("main").style.display = "";
+    render();
+  } catch (e) {
+    document.getElementById("err").style.display = "block";
+    document.getElementById("main").style.display = "none";
+  }
+}
+poll(); setInterval(poll, 1000);
+</script>
+</body>
+</html>

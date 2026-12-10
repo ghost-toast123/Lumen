@@ -158,6 +158,27 @@
   .bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; width: 160px; display: none; }
   .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--acc), var(--acc2)); width: 0; transition: width .2s; }
   .notes { white-space: pre-wrap; color: var(--muted); font-size: 12.5px; margin-top: 6px; max-height: 120px; overflow: auto; }
+  .media { display: flex; gap: 8px; margin-top: 10px; }
+  .mbtn { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel2); cursor: pointer; display: grid; place-items: center; }
+  .mbtn svg { width: 15px; height: 15px; }
+  .mbtn.big { background: linear-gradient(135deg, var(--acc), var(--acc3)); border: 0; }
+  .mbtn:hover { border-color: var(--acc); }
+  input[type=text], input[type=date], input[type=datetime-local] { background: var(--panel2); color: var(--text); border: 1px solid var(--line);
+    border-radius: 8px; padding: 8px 10px; font: inherit; width: 220px; color-scheme: dark; }
+  .qr { display: flex; gap: 18px; align-items: center; margin-top: 4px; }
+  .qr img { width: 150px; height: 150px; border-radius: 12px; background: #fff; padding: 8px; }
+  .url { font-family: Consolas, monospace; font-size: 12px; color: var(--acc2); word-break: break-all; }
+  .statgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .big-num { font-size: 34px; font-weight: 700; }
+  .toplist { list-style: none; margin: 0; padding: 0; counter-reset: n; }
+  .toplist li { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); counter-increment: n; align-items: baseline; }
+  .toplist li::before { content: counter(n); color: var(--acc); font-weight: 700; width: 18px; }
+  .toplist li:last-child { border-bottom: 0; }
+  .toplist .m { margin-left: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .bars { display: flex; align-items: flex-end; gap: 3px; height: 80px; margin-top: 8px; }
+  .bars i { flex: 1; background: linear-gradient(0deg, var(--acc3), var(--acc)); border-radius: 3px 3px 0 0; min-height: 2px; }
+  .upload { border: 2px dashed var(--line); border-radius: var(--radius); padding: 18px; text-align: center; color: var(--muted); cursor: pointer; }
+  .upload:hover, .upload.drag { border-color: var(--acc); color: var(--text); }
   .offline { position: fixed; inset: 0; background: rgba(13,11,20,.92); display: none; place-items: center; text-align: center; z-index: 10; }
   .offline.show { display: grid; }
 </style>
@@ -173,6 +194,10 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.5" fill="currentColor"/><circle cx="12" cy="7.5" r="1.5" fill="currentColor"/><circle cx="16" cy="10" r="1.5" fill="currentColor"/></svg>Farben</button>
   <button class="nav-item" data-page="perf">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Leistung</button>
+  <button class="nav-item" data-page="extras">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>Extras</button>
+  <button class="nav-item" data-page="stats">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Statistik</button>
   <button class="nav-item" data-page="general">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Allgemein</button>
   <div class="spacer"></div>
@@ -194,7 +219,12 @@
       <div class="title" id="title">Nichts</div>
       <div class="artist" id="artist">Spiel Musik ab – Lumen reagiert auf alles, was dein PC abspielt.</div>
       <div class="line" id="line"></div>
-      <span class="chip" id="lyrchip">Songtext: –</span>
+      <span class="chip" id="lyrchip">Songtext: –</span> <span class="chip" id="bpmchip" style="display:none"></span>
+      <div class="media">
+        <button class="mbtn" title="Zurück" onclick="act('media_prev')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+        <button class="mbtn big" title="Play/Pause" onclick="act('media_playpause')" id="ppbtn"></button>
+        <button class="mbtn" title="Weiter" onclick="act('media_next')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+      </div>
     </div>
     <canvas id="spec" width="440" height="140"></canvas>
     <div class="now-ctrl">
@@ -213,6 +243,20 @@
       <div class="row"><div class="lbl"><b>Szenen automatisch wechseln</b><span>Zufällige Szene nach einer festen Zeit</span></div><button class="switch" data-key="auto_cycle"></button></div>
       <div class="row"><div class="lbl"><b>Wechsel alle</b></div>
         <div class="seg" data-key="cycle_minutes" data-type="num"><button data-v="2">2 Min</button><button data-v="5">5 Min</button><button data-v="15">15 Min</button><button data-v="30">30 Min</button></div></div>
+      <div class="row"><div class="lbl"><b>Szene passend zur Musik</b><span>Lumen hört 10 Sekunden in jeden Song und wählt bei ruhiger Musik ruhige Szenen, bei schneller energiegeladene</span></div><button class="switch" data-key="auto_scene"></button></div>
+    </div>
+    <h2>Weitere Bildschirme</h2>
+    <div class="card">
+      <div class="row"><div class="lbl"><b>Szene auf den anderen Bildschirmen</b><span id="monnote">Nur mit „Über alle Bildschirme“ (unter Leistung). Songtext bleibt auf dem Hauptbildschirm.</span></div>
+        <select id="secondscene"></select></div>
+    </div>
+    <h2>Eigenes Bild</h2>
+    <div class="card" style="padding:16px 18px">
+      <label class="upload" id="dropzone">
+        <input type="file" id="bgfile" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none">
+        <b id="uptitle">Bild oder GIF hierher ziehen oder klicken</b><br><span id="upnote">PNG, JPG, WEBP oder animiertes GIF, max. 30 MB. Es reagiert dann auf die Musik (Szene „Eigenes Bild“).</span>
+      </label>
+      <div class="btns" style="margin-top:10px"><button class="btn" onclick="set('scene','userimage')">Szene „Eigenes Bild“ anzeigen</button><button class="btn danger" id="rmbg" onclick="act('remove_bg')">Bild entfernen</button></div>
     </div>
   </div>
 
@@ -263,6 +307,57 @@
         <div class="seg" data-key="all_monitors" data-type="bool"><button data-v="false">Nur Hauptbildschirm</button><button data-v="true">Über alle</button></div></div>
     </div>
     <p class="note" id="gpuinfo"></p>
+  </div>
+
+  <!-- Extras -->
+  <div class="page" id="page-extras">
+    <h1>Extras</h1>
+    <p class="sub">Mini-Player, Handy, Bildschirmschoner, Licht und Infos auf dem Desktop.</p>
+    <h2>Mini-Player</h2>
+    <div class="card">
+      <div class="row"><div class="lbl"><b>Mini-Player auf dem Desktop</b><span>Cover, Titel und Knöpfe für Zurück, Play/Pause und Weiter. Mit der Maus verschiebbar.</span></div><button class="switch" data-key="miniplayer"></button></div>
+    </div>
+    <h2>Handy als Fernbedienung</h2>
+    <div class="card">
+      <div class="row"><div class="lbl"><b>Fernbedienung einschalten</b><span>Handy muss im selben WLAN sein. Windows fragt beim ersten Mal evtl. nach der Firewall: „Private Netzwerke“ erlauben.</span></div><button class="switch" data-key="remote_enabled"></button></div>
+      <div class="row" id="remoterow" style="display:none"><div class="qr"><img id="qrimg" alt="QR-Code"><div><b>Mit der Handy-Kamera scannen</b><div class="note">Oder diese Adresse im Handy-Browser öffnen:</div><div class="url" id="remoteurl"></div>
+        <div class="btns" style="margin-top:10px"><button class="btn" onclick="act('remote_new_code').then(()=>{qrv++})">Neuen Code erzeugen</button></div>
+        <div class="note">Ein neuer Code sperrt alle bisher verbundenen Handys aus.</div></div></div></div>
+    </div>
+    <h2>Bildschirmschoner</h2>
+    <div class="card">
+      <div class="row"><div class="lbl"><b>Lumen als Bildschirmschoner</b><span id="ssnote">Startet, wenn du eine Weile nichts machst. Jede Maus- oder Tastenbewegung beendet ihn.</span></div><button class="switch" id="ssswitch"></button></div>
+      <div class="row"><div class="lbl"><b>Starten nach</b></div>
+        <div class="seg" id="ssmin"><button data-v="2">2 Min</button><button data-v="5">5 Min</button><button data-v="10">10 Min</button><button data-v="30">30 Min</button></div></div>
+      <div class="row"><div class="lbl"><b>Szene im Bildschirmschoner</b></div><select id="ssscene"></select></div>
+    </div>
+    <h2>Licht-Sync</h2>
+    <div class="card">
+      <div class="row"><div class="lbl"><b>OpenRGB</b><span id="st_openrgb">Fast alle RGB-Geräte (Tastatur, Maus, Mainboard, LED-Streifen). OpenRGB starten und unter „SDK Server“ den Server einschalten.</span></div><button class="switch" data-key="rgb_openrgb"></button></div>
+      <div class="row"><div class="lbl"><b>Razer Chroma</b><span id="st_razer">Für Razer-Geräte, Razer Synapse muss installiert sein.</span></div><button class="switch" data-key="rgb_razer"></button></div>
+      <div class="row"><div class="lbl"><b>Philips Hue</b><span id="st_hue">Lampen im Takt, Bridge im selben Netz.</span></div>
+        <div class="btns"><button class="btn" id="huepair" onclick="act('hue_pair')">Bridge verbinden</button><button class="switch" data-key="rgb_hue"></button></div></div>
+      <div class="row"><div class="lbl"><b>Helligkeit</b></div><div class="slider"><input type="range" min="0.1" max="1" step="0.05" data-key="rgb_brightness"><span class="val" id="rgbval"></span></div></div>
+    </div>
+    <h2>Infos auf dem Desktop</h2>
+    <div class="card">
+      <div class="row"><div class="lbl"><b>Infos anzeigen</b><span>Klein oben rechts, in den Lumen-Farben</span></div><button class="switch" data-key="show_infos"></button></div>
+      <div class="row"><div class="lbl"><b>Wetter für</b><span id="wxnote">Ort eintragen, z.B. deinen Wohnort (Daten: Open-Meteo)</span></div><input type="text" id="wxcity" placeholder="Ort" maxlength="60"></div>
+      <div class="row"><div class="lbl"><b>Countdown</b><span id="cdnote">z.B. „Match“, „Ferien“ oder „Prüfung“</span></div>
+        <div class="btns"><input type="text" id="cdname" placeholder="Name" maxlength="30" style="width:140px"><input type="datetime-local" id="cddate"></div></div>
+    </div>
+  </div>
+
+  <!-- Statistik -->
+  <div class="page" id="page-stats">
+    <h1>Statistik</h1>
+    <p class="sub">Was du am meisten hörst. Gezählt wird jeder Song ab 30 Sekunden, alles bleibt auf deinem PC.</p>
+    <div class="seg" id="statperiod" style="margin-bottom:16px"><button data-v="week" class="on">7 Tage</button><button data-v="month">30 Tage</button><button data-v="year">Jahr</button><button data-v="all">Alles</button></div>
+    <div class="statgrid">
+      <div class="card" style="padding:16px 18px"><div class="eyebrow">Hörzeit</div><div class="big-num" id="stmin">–</div><div class="note" id="stplays"></div><div class="bars" id="stbars"></div></div>
+      <div class="card" style="padding:16px 18px"><div class="eyebrow">Top-Künstler</div><ul class="toplist" id="startists"></ul></div>
+    </div>
+    <div class="card" style="padding:16px 18px;margin-top:16px"><div class="eyebrow">Top-Songs</div><ul class="toplist" id="stsongs"></ul></div>
   </div>
 
   <!-- Allgemein -->
@@ -341,7 +436,60 @@ document.querySelectorAll("input[type=range]").forEach(r => {
 document.getElementById("autostart").onclick = () => { S.autostart = !S.autostart; render(); api("/api/set", { autostart: S.autostart }); };
 document.getElementById("pausebtn").onclick = () => api("/api/set", { paused: !S.paused }).then(poll);
 
+let qrv = 0, statPeriod = "week", statLoaded = 0;
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+// Eigenes Bild hochladen
+const dz = document.getElementById("dropzone"), bf = document.getElementById("bgfile");
+async function uploadBg(file) {
+  if (!file) return;
+  document.getElementById("uptitle").textContent = "Lade hoch …";
+  const r = await fetch("/api/upload_bg", { method: "POST", headers: { "X-Lumen-Token": TOKEN, "Content-Type": "application/octet-stream" }, body: file });
+  const j = await r.json().catch(() => ({ ok: false, error: "Fehler" }));
+  document.getElementById("uptitle").textContent = j.ok ? "Gespeichert! Neues Bild hierher ziehen oder klicken" : (j.error || "Fehler beim Hochladen");
+  if (j.ok) set("scene", "userimage");
+}
+bf.onchange = () => uploadBg(bf.files[0]);
+dz.ondragover = e => { e.preventDefault(); dz.classList.add("drag"); };
+dz.ondragleave = () => dz.classList.remove("drag");
+dz.ondrop = e => { e.preventDefault(); dz.classList.remove("drag"); uploadBg(e.dataTransfer.files[0]); };
+
+// Textfelder: speichern beim Verlassen / Enter
+function bindText(id, key) {
+  const el = document.getElementById(id);
+  const save = () => { if (S && S.cfg[key] !== el.value) set(key, el.value); };
+  el.onchange = save; el.onkeydown = e => { if (e.key === "Enter") el.blur(); };
+}
+bindText("wxcity", "weather_city"); bindText("cdname", "countdown_name"); bindText("cddate", "countdown_date");
+document.getElementById("secondscene").onchange = e => set("second_scene", e.target.value);
+document.getElementById("ssscene").onchange = e => set("screensaver_scene", e.target.value);
+document.getElementById("ssswitch").onclick = () => {
+  const on = !S.screensaver.on; S.screensaver.on = on; render();
+  api("/api/set", { screensaver: { on, minutes: S.screensaver.minutes || 10 } }).then(r => { if (!r.ok) alert(Object.values(r.errors)[0]); poll(); });
+};
+document.querySelectorAll("#ssmin button").forEach(b => b.onclick = () => {
+  S.screensaver.minutes = +b.dataset.v; render();
+  if (S.screensaver.on) api("/api/set", { screensaver: { on: true, minutes: +b.dataset.v } }).then(poll);
+});
+document.querySelectorAll("#statperiod button").forEach(b => b.onclick = () => {
+  statPeriod = b.dataset.v; document.querySelectorAll("#statperiod button").forEach(x => x.classList.toggle("on", x === b)); loadStats();
+});
+async function loadStats() {
+  const r = await fetch(`/api/stats?period=${statPeriod}&t=${TOKEN}`).then(r => r.json()).catch(() => null);
+  if (!r) return;
+  statLoaded = Date.now();
+  const h = Math.floor(r.minutes / 60), m = r.minutes % 60;
+  document.getElementById("stmin").textContent = h ? `${h} Std ${m} Min` : `${m} Min`;
+  document.getElementById("stplays").textContent = `${r.plays} Songs gehört`;
+  const mx = Math.max(1, ...r.days.map(d => d[1]));
+  document.getElementById("stbars").innerHTML = r.days.map(d => `<i title="${d[0]}: ${Math.round(d[1] / 60)} Min" style="height:${Math.round(d[1] / mx * 100)}%"></i>`).join("") || '<span class="note">Noch keine Daten – hör ein paar Songs!</span>';
+  document.getElementById("stsongs").innerHTML = r.songs.map(s => `<li><span><b>${esc(s.title)}</b> <span class="note">${esc(s.artist)}</span></span><span class="m">${s.plays}× · ${s.minutes} Min</span></li>`).join("") || '<li class="note">Noch keine Songs</li>';
+  document.getElementById("startists").innerHTML = r.artists.map(a => `<li><b>${esc(a.artist)}</b><span class="m">${a.plays}× · ${a.minutes} Min</span></li>`).join("") || '<li class="note">Noch keine Künstler</li>';
+}
+document.querySelector('.nav-item[data-page="stats"]').addEventListener("click", loadStats);
+
 function showVals(key, v) {
+  if (key === "rgb_brightness") document.getElementById("rgbval").textContent = Math.round(v * 100) + " %";
   if (key === "lyrics_offset") document.getElementById("offval").textContent =
     v === 0 ? "normal" : (v > 0 ? v.toFixed(1) + " s früher" : (-v).toFixed(1) + " s später");
   if (key === "sensitivity") document.getElementById("sensval").textContent = Math.round(v * 100) + " %";
@@ -378,6 +526,10 @@ function build() {
   document.getElementById("hotkeys").innerHTML = S.hotkeys.map(h =>
     `<tr><td>${h.action}</td><td style="text-align:right">${h.keys.split(" + ").map(k => `<kbd>${k}</kbd>`).join(" + ")}</td></tr>`).join("");
   document.getElementById("ver").textContent = "Version " + S.version;
+  const sec = document.getElementById("secondscene");
+  sec.innerHTML = '<option value="same">Gleiche Szene über alle</option>' +
+    S.scenes.filter(s => !s.lyric).map(s => `<option value="${s.id}">${s.name}</option>`).join("");
+  document.getElementById("ssscene").innerHTML = S.scenes.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
   built = true;
 }
 
@@ -419,6 +571,45 @@ function render() {
   document.getElementById("gpuinfo").textContent = S.gpu ? `Grafik: ${S.gpu} · ${S.resolution[0]}×${S.resolution[1]}` : "";
   document.getElementById("hkfail").textContent = S.hotkeys_failed.length
     ? "Schon von einem anderen Programm belegt: " + S.hotkeys_failed.join(", ") : "";
+
+  // Mediensteuerung, Tempo
+  document.getElementById("ppbtn").innerHTML = S.now.playing
+    ? '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l12-7z"/></svg>';
+  const bc = document.getElementById("bpmchip");
+  bc.style.display = S.tempo && S.tempo.bpm ? "" : "none";
+  if (S.tempo && S.tempo.bpm) bc.textContent = S.tempo.bpm + " BPM";
+  // Weitere Bildschirme, eigenes Bild
+  const ss2 = document.getElementById("secondscene"); if (document.activeElement !== ss2) ss2.value = c.second_scene;
+  document.getElementById("monnote").textContent = (S.monitors > 1 ? `${S.monitors} Bildschirme erkannt. ` : "Nur ein Bildschirm erkannt. ") + "Wirkt mit „Über alle Bildschirme“ (unter Leistung); der Songtext bleibt auf dem Hauptbildschirm.";
+  document.getElementById("rmbg").style.display = S.user_bg.has ? "" : "none";
+  // Handy
+  document.getElementById("remoterow").style.display = S.remote.enabled ? "" : "none";
+  if (S.remote.enabled) {
+    document.getElementById("remoteurl").textContent = S.remote.url;
+    const qi = document.getElementById("qrimg"), src = `/api/remote_qr?t=${TOKEN}&v=${qrv}&u=${encodeURIComponent(S.remote.url)}`;
+    if (qi.dataset.src !== src) { qi.dataset.src = src; qi.src = src; }
+  }
+  // Bildschirmschoner
+  document.getElementById("ssswitch").classList.toggle("on", !!S.screensaver.on);
+  document.querySelectorAll("#ssmin button").forEach(b => b.classList.toggle("on", +b.dataset.v === (S.screensaver.minutes || 10)));
+  const sss = document.getElementById("ssscene"); if (document.activeElement !== sss) sss.value = c.screensaver_scene;
+  if (!S.screensaver.available) document.getElementById("ssnote").textContent = "Gibt es in der installierten App (Lumen-Setup). Jede Maus- oder Tastenbewegung beendet ihn.";
+  // Licht
+  for (const k of ["openrgb", "razer", "hue"]) {
+    const st = S.rgb[k];
+    if (st && (st.enabled || k === "hue") && st.status && st.status !== "aus" && st.status !== "nicht verbunden")
+      document.getElementById("st_" + k).textContent = st.status;
+  }
+  const hp = document.getElementById("huepair");
+  hp.textContent = S.rgb.hue.pairing ? "Suche … Knopf drücken!" : (S.rgb.hue.paired ? "Neu verbinden" : "Bridge verbinden");
+  hp.disabled = S.rgb.hue.pairing;
+  // Infos
+  for (const [id, key] of [["wxcity", "weather_city"], ["cdname", "countdown_name"], ["cddate", "countdown_date"]]) {
+    const el = document.getElementById(id); if (document.activeElement !== el) el.value = c[key] || "";
+  }
+  document.getElementById("wxnote").textContent = S.weather.text ? "Jetzt: " + S.weather.text : (S.weather.status && S.weather.status !== "ok" ? S.weather.status : "Ort eintragen, z.B. deinen Wohnort (Daten: Open-Meteo)");
+  document.getElementById("cdnote").textContent = S.countdown ? "Anzeige: " + S.countdown : "z.B. „Match“, „Ferien“ oder „Prüfung“";
 
   // Updates
   const u = S.update, banner = document.getElementById("updbanner");

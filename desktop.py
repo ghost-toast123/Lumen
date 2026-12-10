@@ -48,6 +48,7 @@ user32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctyp
 user32.SetLayeredWindowAttributes.argtypes = [wintypes.HWND, wintypes.COLORREF, wintypes.BYTE, wintypes.DWORD]
 user32.GetSystemMetrics.argtypes = [ctypes.c_int]
 user32.SystemParametersInfoW.argtypes = [wintypes.UINT, wintypes.UINT, ctypes.c_void_p, wintypes.UINT]
+user32.SetWindowPos.restype = wintypes.BOOL
 user32.GetForegroundWindow.restype = wintypes.HWND
 user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
 user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
@@ -209,3 +210,83 @@ def get_autostart():
             return True
     except OSError:
         return False
+
+
+# ---------------------------------------------------------------- Bildschirme
+
+def monitors():
+    """Alle Bildschirme als Liste (x, y, w, h, ist_haupt) in Bildschirmkoordinaten."""
+    out = []
+    MONITORENUMPROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HMONITOR, wintypes.HDC,
+                                         ctypes.POINTER(wintypes.RECT), wintypes.LPARAM)
+
+    class MONITORINFO(ctypes.Structure):
+        _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT),
+                    ("rcWork", wintypes.RECT), ("dwFlags", wintypes.DWORD)]
+
+    def cb(hmon, hdc, rect, lparam):
+        mi = MONITORINFO()
+        mi.cbSize = ctypes.sizeof(MONITORINFO)
+        user32.GetMonitorInfoW(hmon, ctypes.byref(mi))
+        r = mi.rcMonitor
+        out.append((r.left, r.top, r.right - r.left, r.bottom - r.top, bool(mi.dwFlags & 1)))
+        return True
+
+    user32.GetMonitorInfoW.argtypes = [wintypes.HMONITOR, ctypes.c_void_p]
+    user32.EnumDisplayMonitors.argtypes = [wintypes.HDC, ctypes.c_void_p, MONITORENUMPROC, wintypes.LPARAM]
+    proc = MONITORENUMPROC(cb)
+    user32.EnumDisplayMonitors(None, None, proc, 0)
+    return out
+
+
+def make_topmost(hwnd):
+    user32.SetWindowPos(hwnd, wintypes.HWND(-1), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW)
+
+
+# ---------------------------------------------------------------- Bildschirmschoner
+
+DESKTOP_KEY = r"Control Panel\Desktop"
+
+
+def screensaver_path():
+    import os
+    import sys
+    p = os.path.join(os.path.dirname(sys.executable), "Lumen.scr")
+    return p if os.path.exists(p) else None
+
+
+def get_screensaver():
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, DESKTOP_KEY) as k:
+            val = winreg.QueryValueEx(k, "SCRNSAVE.EXE")[0]
+            active = winreg.QueryValueEx(k, "ScreenSaveActive")[0]
+            timeout = int(winreg.QueryValueEx(k, "ScreenSaveTimeOut")[0])
+        return val.lower().endswith("lumen.scr") and str(active) == "1", timeout // 60
+    except OSError:
+        return False, 10
+
+
+def set_screensaver(on, minutes=10):
+    import winreg
+    path = screensaver_path()
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, DESKTOP_KEY, 0,
+                        winreg.KEY_SET_VALUE | winreg.KEY_QUERY_VALUE) as k:
+        if on:
+            if not path:
+                raise RuntimeError("Bildschirmschoner gibt es nur in der installierten App")
+            winreg.SetValueEx(k, "SCRNSAVE.EXE", 0, winreg.REG_SZ, path)
+            winreg.SetValueEx(k, "ScreenSaveActive", 0, winreg.REG_SZ, "1")
+            winreg.SetValueEx(k, "ScreenSaveTimeOut", 0, winreg.REG_SZ, str(int(minutes) * 60))
+        else:
+            try:
+                cur = winreg.QueryValueEx(k, "SCRNSAVE.EXE")[0]
+            except OSError:
+                cur = ""
+            if cur.lower().endswith("lumen.scr"):
+                winreg.DeleteValue(k, "SCRNSAVE.EXE")
+                winreg.SetValueEx(k, "ScreenSaveActive", 0, winreg.REG_SZ, "0")
+    # Windows sofort Bescheid geben
+    user32.SystemParametersInfoW(0x0011, 1 if on else 0, None, SPIF_UPDATEINIFILE | SPIF_SENDCHANGE)
+    if on:
+        user32.SystemParametersInfoW(0x000F, int(minutes) * 60, None, SPIF_UPDATEINIFILE | SPIF_SENDCHANGE)

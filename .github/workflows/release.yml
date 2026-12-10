@@ -56,6 +56,8 @@ jobs:
           $name = "Lumen-Setup-$env:VERSION.exe"
           $hash = (Get-FileHash "build/installer/$name" -Algorithm SHA256).Hash.ToLower()
           "$hash  $name" | Out-File -FilePath build/installer/SHA256SUMS.txt -Encoding ascii
+          # feste Download-Adresse für die Website: .../releases/latest/download/Lumen-Setup.exe
+          Copy-Item "build/installer/$name" build/installer/Lumen-Setup.exe
 
       - name: Release veröffentlichen
         uses: softprops/action-gh-release@v2
@@ -66,3 +68,4 @@ jobs:
           files: |
             build/installer/Lumen-Setup-${{ env.VERSION }}.exe
             build/installer/SHA256SUMS.txt
+            build/installer/Lumen-Setup.exe

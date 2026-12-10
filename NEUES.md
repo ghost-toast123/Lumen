@@ -1,3 +1,11 @@
-## Neu in Lumen 2.4.1
-- Stil „Sternbild“ hat jetzt einen eigenen Hintergrund: dramatische, langsam ziehende Wolken (das Albumcover ist weiterhin wählbar)
-- Kleine Wörter im Sternbild besser lesbar
+## Neu in Lumen 2.5.0
+- Mini-Player auf dem Desktop: Cover, Titel, Fortschritt und Knöpfe für Zurück, Play/Pause und Weiter
+- Handy als Fernbedienung: QR-Code scannen und Lumen im selben WLAN vom Handy aus steuern
+- Lumen als Bildschirmschoner
+- Eigene Szene für weitere Bildschirme
+- Licht-Sync für OpenRGB, Razer Chroma und Philips Hue
+- Tempo-Erkennung und „Szene passend zur Musik“
+- Neue Szene „Eigenes Bild“: dein Bild oder GIF reagiert auf die Musik
+- Hör-Statistik mit Top-Songs, Top-Künstlern und Hörzeit
+- Wetter und Countdown auf dem Desktop
+- Wiedergabe-Knöpfe im App-Fenster

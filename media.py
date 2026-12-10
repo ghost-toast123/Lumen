@@ -66,6 +66,7 @@ class MediaWatcher:
         self._last_reported = None
         self._stop = False
         self._started = False
+        self._cmds = []
         self.thumb_id = 0
         self.thumb_data = None
         self._thumb_tries = 0
@@ -84,6 +85,12 @@ class MediaWatcher:
             if not self.title:
                 return None
             return f"{self.artist}|{self.title}"
+
+    def control(self, cmd):
+        """Wiedergabe steuern: 'playpause', 'next' oder 'prev' (wirkt auf Spotify, YouTube usw.)."""
+        if cmd in ("playpause", "next", "prev"):
+            with self._lock:
+                self._cmds.append(cmd)
 
     def thumbnail(self):
         with self._lock:
@@ -111,6 +118,19 @@ class MediaWatcher:
                 if manager is None:
                     manager = await MediaManager.request_async()
                 session = manager.get_current_session()
+                with self._lock:
+                    cmds, self._cmds = self._cmds, []
+                if session is not None:
+                    for cmd in cmds:
+                        try:
+                            if cmd == "playpause":
+                                await session.try_toggle_play_pause_async()
+                            elif cmd == "next":
+                                await session.try_skip_next_async()
+                            elif cmd == "prev":
+                                await session.try_skip_previous_async()
+                        except Exception as e:
+                            print("[Medien] Steuerung fehlgeschlagen:", e)
                 if session is None:
                     with self._lock:
                         self.title = ""

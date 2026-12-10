@@ -16,6 +16,7 @@ SCENES = [
     ("ocean", "Ozean bei Nacht"),
     ("galaxy", "Galaxie"),
     ("fireworks", "Feuerwerk"),
+    ("userimage", "Eigenes Bild"),
     ("kinetic", "Songtext: Bühne"),
     ("tunnel", "Songtext: 3D-Tunnel"),
 ]
@@ -90,8 +91,16 @@ class Renderer:
         self.fbo = self.ctx.framebuffer(color_attachments=[self.color])
         self.inner_size = (w, h)
 
+    def blit_texture(self, tex, dst):
+        """Fertiges Bild (Textur) an eine Stelle im Fenster kopieren. dst = (x, y, w, h), y von unten."""
+        self.ctx.viewport = dst
+        tex.use(0)
+        self.blit["uTex"].value = 0
+        self.blit["uFade"].value = 1.0
+        self.blit_vao.render(moderngl.TRIANGLES, vertices=3)
+
     def render(self, scene, u, spectrum, history, colors, fade=1.0, target=None, cover=None, extra=None,
-               out_size=None):
+               out_size=None, user_tex=None, dst=None):
         """u: dict mit time, bass, mid, high, level, beat, travel, hue; colors: 3 RGB-Tupel"""
         self.spec_tex.write(np.ascontiguousarray(spectrum, dtype="f4").tobytes())
         self.hist_tex.write(np.ascontiguousarray(history, dtype="f4").tobytes())
@@ -119,6 +128,9 @@ class Renderer:
             prog["uHist"].value = 1
         self.spec_tex.use(0)
         self.hist_tex.use(1)
+        if user_tex is not None and "uUserImg" in prog:
+            prog["uUserImg"].value = 4
+            user_tex.use(4)
         if cover is not None:
             if "uCover" in prog:
                 prog["uCover"].value = 2
@@ -133,7 +145,10 @@ class Renderer:
 
         tgt = target if target is not None else self.ctx.screen
         tgt.use()
-        self.ctx.viewport = (0, 0, *(out_size or (self.width, self.height)))
+        if dst is not None:
+            self.ctx.viewport = dst              # (x, y, w, h) im Zielfenster, y von unten
+        else:
+            self.ctx.viewport = (0, 0, *(out_size or (self.width, self.height)))
         self.color.use(0)
         self.blit["uTex"].value = 0
         self.blit["uFade"].value = float(fade)

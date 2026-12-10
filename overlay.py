@@ -286,3 +286,29 @@ class LyricsOverlay:
 
         self.ctx.disable(moderngl.BLEND)
         self._gc()
+
+    def draw_info(self, target, texts, area, col_a, col_b, t, top=0.035):
+        """Kleine Infos (Wetter, Countdown) rechts oben im Bereich area=(x, y, w, h)."""
+        texts = [s for s in texts if s]
+        if not texts:
+            return
+        target.use()
+        self.ctx.viewport = (0, 0, self.W, self.H)
+        self.ctx.enable(moderngl.BLEND)
+        self.ctx.blend_func = (moderngl.ONE, moderngl.ONE_MINUS_SRC_ALPHA)
+        p = self.prog
+        p["uScreen"].value = (self.W, self.H)
+        p["uTime"].value = t
+        p["uColA"].value = col_a
+        p["uColB"].value = col_b
+        p["uTex"].value = 0
+        ax, ay, aw, ah = area
+        y = ay + ah * top
+        for s in texts:
+            tex = self._tex(s, small=True)
+            ink = tex.w - (tex.h - self.font_small.size * 1.3)
+            x = ax + aw - ah * 0.03 - ink / 2
+            y += tex.h * 0.5
+            self._draw(tex, x, y, 1.0, 0.85, 1.0, 0.35, None)
+            y += tex.h * 0.35
+        self.ctx.disable(moderngl.BLEND)

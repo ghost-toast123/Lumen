@@ -24,6 +24,11 @@ class Analyzer:
         self._bass_peak = 1e-6
         self._last_beat = 0.0
         self.beat_count = 0
+        self.bpm = 0.0            # erkanntes Tempo (0 = unbekannt)
+        self.bpm_conf = 0.0
+        self.energy = 0.0         # durchschnittliche Lautheit der letzten ~10 s
+        self._env = []            # (Zeit, Onset-Stärke) für die Tempo-Erkennung
+        self._tempo_t = 0.0
         self._peak_db = -30.0
         self._hist_acc = 0.0
         self.sensitivity = 1.0  # 0.5 .. 2.0
@@ -37,6 +42,16 @@ class Analyzer:
             i1 = max(i0 + 1, int(np.searchsorted(freqs, hi)))
             self.band_idx.append((i0, i1))
         self.tilt = np.linspace(0.0, 14.0, N_BANDS).astype(np.float32)  # Höhen etwas anheben
+
+    def _estimate_tempo(self, now):
+        bpm, conf = _tempo_from_envelope(self._env, now)
+        if bpm > 0 and conf > 1.3:
+            # weich nachführen, Sprünge auf doppeltes/halbes Tempo vermeiden
+            if self.bpm > 0 and abs(bpm - self.bpm) / self.bpm < 0.08:
+                self.bpm += (bpm - self.bpm) * 0.3
+            else:
+                self.bpm = bpm
+        self.bpm_conf = conf
 
     def set_rate(self, rate):
         if rate != self.rate:
@@ -81,8 +96,21 @@ class Analyzer:
         # Beat-Erkennung: plötzlicher Anstieg der Bass-Energie gegenüber dem Durchschnitt
         self._bass_peak = max(bass_e, self._bass_peak * float(np.exp(-dt * 0.3)), 1e-6)
         rising = bass_e > self._bass_prev
+        # Tempo-Erkennung: Onset-Stärke sammeln und regelmässig auswerten
+        onset = max(0.0, bass_e - self._bass_prev) / self._bass_peak
+        self._env.append((now, onset))
+        if self._env and now - self._env[0][0] > 10.0:
+            self._env = [e for e in self._env if now - e[0] <= 8.0]
+        if now - self._tempo_t > 1.5:
+            self._tempo_t = now
+            self._estimate_tempo(now)
+        self.energy += (self.level - self.energy) * min(1.0, dt * 0.1)
+        # Mindestabstand zwischen zwei Beats: aus dem Tempo, sonst 0.22 s
+        min_gap = 0.22
+        if self.bpm > 0 and self.bpm_conf > 1.6:
+            min_gap = max(0.22, 0.55 * 60.0 / self.bpm)
         if (rising and bass_e > self._bass_avg * 1.8 and bass_e > self._bass_peak * 0.12
-                and now - self._last_beat > 0.22):
+                and now - self._last_beat > min_gap):
             self.beat = 1.0
             self._last_beat = now
             self.beat_count += 1
@@ -98,6 +126,31 @@ class Analyzer:
             self._hist_acc = 0.0
             self.history = np.roll(self.history, 1, axis=0)
             self.history[0] = self.spectrum
+
+
+def _tempo_from_envelope(env, now, fs=50.0, span=8.0):
+    """Schätzt das Tempo (BPM) per Autokorrelation der Onset-Stärke. Gibt (bpm, Sicherheit) zurück."""
+    if len(env) < 40:
+        return 0.0, 0.0
+    n = int(span * fs)
+    grid = np.zeros(n, np.float32)
+    t0 = now - span
+    for t, o in env:
+        i = int((t - t0) * fs)
+        if 0 <= i < n:
+            grid[i] = max(grid[i], o)
+    if grid.max() <= 0:
+        return 0.0, 0.0
+    g = grid - grid.mean()
+    ac = np.correlate(g, g, mode="full")[n - 1:]
+    lo, hi = int(fs * 60 / 190), int(fs * 60 / 60)
+    lags = np.arange(lo, hi)
+    bpms = 60.0 * fs / lags
+    weight = np.exp(-0.5 * (np.log2(bpms / 120.0) / 0.9) ** 2)   # bevorzugt übliche Tempi um 120
+    score = ac[lo:hi] * weight
+    k = int(np.argmax(score))
+    conf = float(score[k] / (np.mean(np.abs(score)) + 1e-9))
+    return float(bpms[k]), conf
 
 
 class LoopbackCapture:

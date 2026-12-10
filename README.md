@@ -1,4 +1,4 @@
-# Lumen 2.1
+# Lumen 2.5
 
 *(früher „PulseWall“ – Einstellungen und Autostart werden automatisch übernommen)*
 
@@ -79,6 +79,21 @@ Neon-Gitter) · **Ozean bei Nacht** (Wellen wachsen mit dem Bass) · **Galaxie**
 Lumen erkennt den Song über die Windows-Mediensteuerung und lädt synchronisierte Texte aus
 [LRCLIB](https://lrclib.net). Das Cover kommt direkt von Windows. Bei **Farben → Aus dem Albumcover**
 passen sich alle Szenen farblich jedem Song an. Kommt der Text zu früh/spät: **Songtext → Timing**.
+
+## Extras (ab 2.5)
+- **Mini-Player** auf dem Desktop (verschiebbar, bleibt hinter anderen Fenstern)
+- **Handy-Fernbedienung:** App-Fenster → Extras → einschalten → QR-Code scannen (Handy im selben WLAN).
+  Das Handy kann nur Szenen, Farben, Songtext und Wiedergabe steuern; „Neuen Code erzeugen“ sperrt alte Handys aus.
+- **Bildschirmschoner:** App-Fenster → Extras (nur in der installierten App)
+- **Licht-Sync:** OpenRGB (mit eingeschaltetem SDK-Server), Razer Chroma (Synapse) oder Philips Hue (Bridge verbinden, Knopf drücken)
+- **Szene passend zur Musik:** wählt nach Tempo und Energie
+- **Eigenes Bild/GIF** als Szene, **Statistik**, **Wetter & Countdown**
+- **Weitere Bildschirme:** eigene Szene neben „Über alle Bildschirme“
+
+## Website
+Die Website liegt im Ordner `docs/` und wird über GitHub Pages veröffentlicht
+(Repository → Settings → Pages → Branch `main`, Ordner `/docs`).
+Der Download-Knopf zeigt immer auf die neueste Version (`releases/latest/download/Lumen-Setup.exe`).
 
 ## Wenn etwas nicht klappt
 - **Log:** App-Fenster → Allgemein → „Ordner mit Einstellungen & Log öffnen“ → `lumen.log`
