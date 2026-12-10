@@ -59,6 +59,7 @@ DEFAULTS = {
     "stage_bg": "concert",
     "stack_clock": True,
     "sepia_second": True,
+    "star_bg": "clouds",
 }
 
 # Hintergründe der Szene "Songtext: Bühne" (Reihenfolge = uBgMode im Shader)
@@ -89,6 +90,7 @@ VALID = {
     "stage_bg": lambda v: v in dict(STAGE_BGS),
     "stack_clock": lambda v: isinstance(v, bool),
     "sepia_second": lambda v: isinstance(v, bool),
+    "star_bg": lambda v: v in ("clouds", "cover"),
 }
 
 
@@ -541,7 +543,8 @@ class App:
                     extra = {"uBgMode": 5.0}      # schlichter Hintergrund mit Leuchtrand
                 elif self.cfg["lyric_style"] == "constellation":
                     ax, ay, aw, ah = kinetic.area
-                    extra = {"uBgMode": 6.0, "uCam": kinetic.cam_uniform(),
+                    extra = {"uBgMode": 7.0 if self.cfg["star_bg"] == "clouds" else 6.0,
+                             "uCam": kinetic.cam_uniform(),
                              "uSepia": 1.0 if (self.cfg["sepia_second"] and (aw < w or ah < h)) else 0.0,
                              "uPrimary": (ax / w, 1.0 - (ay + ah) / h, (ax + aw) / w, 1.0 - ay / h)}
                 else:

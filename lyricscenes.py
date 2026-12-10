@@ -287,11 +287,11 @@ class KineticLyrics:
             elif kind == "star":
                 t = WordTex(self.ctx, s, self.font_star, self.font_star.size * 0.14, 999)
             elif kind == "starsmall":
-                t = WordTex(self.ctx, s, self.font_star_small, self.font_star_small.size * 0.12, 999)
+                t = WordTex(self.ctx, s, self.font_star_small, self.font_star_small.size * 0.3, 999)
             elif kind == "clock":
                 t = WordTex(self.ctx, s, self.font_clock, self.font_clock.size * 0.08, 999)
             elif kind == "date":
-                t = WordTex(self.ctx, s, self.font_date, self.font_date.size * 0.1, 999)
+                t = WordTex(self.ctx, s, self.font_date, self.font_date.size * 0.3, 999)
             elif kind == "big":
                 fs = self.font_big.size
                 t = WordTex(self.ctx, s, self.font_big, fs * 0.16, fs * 0.05)

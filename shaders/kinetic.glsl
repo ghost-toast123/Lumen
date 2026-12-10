@@ -266,6 +266,60 @@ vec3 bgCoverBig(vec2 p, vec2 uv) {
     return c;
 }
 
+// ---------------------------------------------------------------- 7: Wolken (Stil "Sternbild")
+
+float fbm6(vec2 p) {
+    float v = 0.0, a = 0.5;
+    mat2 m = mat2(1.6, 1.2, -1.2, 1.6);
+    for (int i = 0; i < 6; i++) { v += a * noise(p); p = m * p; a *= 0.5; }
+    return v;
+}
+
+vec3 sepiaOutside(vec3 c, vec2 uv) {
+    if (uSepia > 0.5 && (uv.x < uPrimary.x || uv.x > uPrimary.z || uv.y < uPrimary.y || uv.y > uPrimary.w)) {
+        float s = dot(c, vec3(0.299, 0.587, 0.114));
+        c = vec3(s) * vec3(1.25, 1.0, 0.68) * 1.15;
+    }
+    return c;
+}
+
+float billow(vec2 p) {
+    float v = 0.0, a = 0.5;
+    mat2 m = mat2(1.6, 1.2, -1.2, 1.6);
+    for (int i = 0; i < 6; i++) { v += a * abs(noise(p) * 2.0 - 1.0); p = m * p; a *= 0.5; }
+    return v;
+}
+
+float cloudField(vec2 r) {
+    // grosse Wolkenformen + kleinere Wölbungen
+    float base = fbm6(r * 0.55);
+    float puff = fbm6(r * 1.6 + 4.0) * 0.8 + fbm6(r * 4.0 + 9.0) * 0.2;
+    return base * 0.7 + puff * 0.4 - 0.05;
+}
+
+vec3 bgClouds(vec2 p, vec2 uv) {
+    vec2 q = (p - uCam.xy * 0.35) * 2.2;
+    q += vec2(uTime * 0.009, uTime * 0.002);                       // Wolken ziehen langsam
+    vec2 r = q + (vec2(fbm6(q * 0.3 + 3.1), fbm6(q * 0.3 + 8.7)) - 0.5) * 0.5;
+    float d = cloudField(r);
+    float dens = smoothstep(0.29, 0.47, d);
+    // weiches Selbstschatten-Licht: Dichte Richtung Lichtquelle (oben links) aufsummieren
+    vec2 Ld = normalize(vec2(-0.55, 0.8)) * 0.06;
+    float acc = 0.0;
+    for (int j = 1; j <= 4; j++) acc += max(cloudField(r + Ld * float(j)) - 0.40, 0.0);
+    float lit = exp(-acc * 1.7);
+    float rim = smoothstep(0.55, 0.36, d) * dens;                  // helle Ränder ("Silberstreifen")
+    vec3 shadow = vec3(0.13, 0.135, 0.15);
+    vec3 light = vec3(0.95, 0.93, 0.89);
+    vec3 cloud = mix(shadow, light, clamp(lit * 0.95 + rim * 0.35, 0.0, 1.0));
+    cloud *= 0.85 + 0.15 * smoothstep(0.45, 0.8, d);
+    vec3 sky = mix(vec3(0.03, 0.03, 0.035), vec3(0.10, 0.10, 0.11), uv.y);
+    vec3 col = mix(sky, cloud, dens);
+    col *= 0.82 + 0.08 * uBass + 0.06 * uBeat;                     // gedämpft, damit die Schrift lesbar bleibt
+    col *= 1.0 - 0.3 * dot(p, p);
+    return sepiaOutside(col, uv);
+}
+
 // ---------------------------------------------------------------- Hauptteil
 
 void main() {
@@ -279,6 +333,10 @@ void main() {
     vec2 pg = p + vec2(glitch * (gh - 0.89) * 0.6, 0.0);
 
     int mode = int(uBgMode + 0.5);
+    if (mode == 7) {
+        fragColor = vec4(clamp(bgClouds(p, uv), 0.0, 1.0), 1.0);
+        return;
+    }
     if (mode == 6) {
         fragColor = vec4(clamp(bgCoverBig(p, uv), 0.0, 1.0), 1.0);
         return;

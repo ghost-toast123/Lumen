@@ -1,3 +1,3 @@
-## Neu in Lumen 2.4.0
-- Neuer Schrift-Stil „Sternbild“: jedes Wort wird zum Stern mit Fadenkreuz, feine Linien verbinden sie zu einem Sternbild, dahinter das Albumcover gross und langsam schwenkend
-- Auf Wunsch die weiteren Bildschirme in warmem Sepia
+## Neu in Lumen 2.4.1
+- Stil „Sternbild“ hat jetzt einen eigenen Hintergrund: dramatische, langsam ziehende Wolken (das Albumcover ist weiterhin wählbar)
+- Kleine Wörter im Sternbild besser lesbar
